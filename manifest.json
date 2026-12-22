@@ -1,0 +1,19 @@
+{
+  "name": "Arena Pro — Chaveamento & Placar",
+  "short_name": "Arena Pro",
+  "description": "Sistema de chaveamento e placar multi-modalidade salvo localmente no aparelho.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b101b",
+  "theme_color": "#0b101b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

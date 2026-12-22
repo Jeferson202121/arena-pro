@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0b101b"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="#121a2b" stroke="#4f7cff" stroke-width="18"/>
+  <text x="256" y="295" font-family="system-ui, -apple-system, sans-serif" font-size="180" font-weight="900" fill="#eef2f7" text-anchor="middle">AP</text>
+  <rect x="116" y="348" width="132" height="24" rx="12" fill="#3b82f6"/>
+  <rect x="264" y="348" width="132" height="24" rx="12" fill="#ef4444"/>
+</svg>
