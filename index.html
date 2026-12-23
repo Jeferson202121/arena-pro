@@ -1832,13 +1832,23 @@
       const totalParticipants = modality.participants.length;
 
       // Regra especial para 3 inscritos: a final acontece dentro da Chave Única.
-      // O derrotado da disputa do BYE recebe automaticamente o 3º lugar.
-      if (totalParticipants === 3 && d.keyA.champion) {
-        d.champion = d.keyA.champion;
-        d.runnerUp = d.keyA.runnerUp || null;
+      // Assim que a disputa do BYE termina, seu perdedor já é o 3º colocado;
+      // não é necessário aguardar a final para definir essa posição.
+      if (totalParticipants === 3) {
         const firstRound = d.keyA.rounds && d.keyA.rounds[0];
         const byeMatch = firstRound && firstRound.byeMatch;
-        d.thirds = byeMatch && byeMatch.winner ? [loserName(byeMatch)] : [];
+
+        if (byeMatch && byeMatch.winner) {
+          d.thirds = [loserName(byeMatch)];
+        } else {
+          d.thirds = [];
+        }
+
+        // Campeão e vice só são definidos depois da final da chave.
+        if (d.keyA.champion) {
+          d.champion = d.keyA.champion;
+          d.runnerUp = d.keyA.runnerUp || null;
+        }
         return;
       }
 
