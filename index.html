@@ -2581,6 +2581,30 @@
         const mixed = shuffle(names);
         const half = Math.ceil(mixed.length / 2);
         const sec = mod.durationMinutes * 60;
+        // Categoria com 2 inscritos: ambos recebem BYE nas chaves e avançam
+        // diretamente para a Grande Final. O resultado da final define campeão e vice.
+        if (mixed.length === 2) {
+          const keyA = makeKey([mixed[0]], sec, "Chave A", "keyA");
+          const keyB = makeKey([mixed[1]], sec, "Chave B", "keyB");
+          keyA.champion = mixed[0];
+          keyB.champion = mixed[1];
+          mod.draw = {
+            durationSeconds: sec,
+            thirdPlaceMode: mod.thirdPlaceMode,
+            keyA,
+            keyB,
+            thirdPlaceMatch: null,
+            grandFinal: makeMatch(mixed[0], mixed[1], sec, "Grande Final", "final"),
+            champion: null,
+            runnerUp: null,
+            thirds: [],
+            automaticFinal: true
+          };
+          state.activeView = "bracket";
+          saveState();
+          render();
+          return;
+        }
         // Categoria com 3 inscritos: os três ficam na mesma chave.
         // Dois disputam a primeira luta; o terceiro (BYE) enfrenta o perdedor.
         // O perdedor da disputa do BYE fica automaticamente em 3º lugar.
