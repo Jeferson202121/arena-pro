@@ -1291,6 +1291,67 @@
       .wc-finals-bar { grid-template-columns: 1fr !important; }
     }
 </style>
+  <style id="arena-responsive-layout">
+    /* Ajuste responsivo: celular, tablet, notebook e desktop */
+    html { width: 100%; min-width: 320px; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+    body { width: 100%; min-width: 320px; overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom); }
+    .app-shell { width: 100%; max-width: 1380px; padding-left: clamp(10px, 2.2vw, 24px); padding-right: clamp(10px, 2.2vw, 24px); }
+    img, video, canvas, svg { max-width: 100%; }
+    .panel, .event-bar, .sub-tabs, .card, .section-card { min-width: 0; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    input, select, textarea { min-width: 0; max-width: 100%; }
+    button { min-height: 40px; touch-action: manipulation; }
+    .bracket-table-wrap, .wc-bracket, .mirror-bracket-wrap, .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .wc-keys-grid { max-width: 100%; }
+    .wc-match, .wc-key-card { overflow-wrap: anywhere; }
+    @media (max-width: 900px) {
+      .app-shell { padding-top: 12px; padding-bottom: 32px; }
+      .panel { padding: 15px; }
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .event-controls { min-width: 0; width: 100%; }
+      .event-controls select { max-width: 100%; width: 100%; }
+      .event-bar { align-items: stretch; }
+      .sub-tabs { align-items: stretch; }
+      .sub-tabs-left, .sub-tabs-right { width: 100%; }
+      .sub-tabs-left > *, .sub-tabs-right > * { flex: 1 1 auto; }
+      .modality-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+      .modality-tab { flex: 0 0 auto; white-space: nowrap; }
+      .wc-keys-grid { grid-template-columns: minmax(0, 1fr) !important; min-width: 0 !important; }
+      .wc-finals-bar { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+    @media (max-width: 600px) {
+      .app-shell { padding-left: 9px; padding-right: 9px; }
+      header { align-items: flex-start; gap: 10px; }
+      header h1 { font-size: clamp(1.25rem, 6vw, 1.6rem); }
+      header p { font-size: .82rem; }
+      .panel { padding: 12px; border-radius: 11px; }
+      .event-bar { padding: 10px; }
+      button { min-height: 44px; padding: 10px 12px; }
+      .sub-tabs { padding: 8px; }
+      .sub-tabs-left, .sub-tabs-right { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sub-tabs-left button, .sub-tabs-right button { width: 100%; min-width: 0; white-space: normal; }
+      .bracket-table { min-width: 720px; }
+      .wc-bracket { padding: 10px !important; }
+      .wc-rounds { min-width: max-content; gap: 14px !important; }
+      .wc-round { min-width: 168px !important; }
+      .wc-match { min-width: 160px; }
+      .mirror-bracket-grid { min-width: 760px; }
+      .athlete-row { align-items: flex-start; }
+      .athlete-row > * { max-width: 100%; }
+      input, select, textarea { font-size: 16px; }
+    }
+    @media (max-width: 380px) {
+      .app-shell { padding-left: 6px; padding-right: 6px; }
+      .panel { padding: 9px; }
+      .sub-tabs-left, .sub-tabs-right { grid-template-columns: minmax(0, 1fr); }
+      .wc-round { min-width: 155px !important; }
+      .wc-match { min-width: 150px; }
+    }
+    @media (min-width: 901px) and (max-width: 1200px) {
+      .app-shell { padding-left: 16px; padding-right: 16px; }
+      .grid-2 { gap: 14px; }
+    }
+  </style>
   <meta name="theme-color" content="#0b101b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
