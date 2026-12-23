@@ -327,9 +327,19 @@
       background: var(--surface-2);
       font-weight: 800;
     }
-    .podium-1 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); color: #fde68a; }
-    .podium-2 { border-color: #94a3b8; background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
-    .podium-3 { border-color: #ea580c; background: rgba(234, 88, 12, 0.16); color: #fed7aa; }
+    /* Pódio: fundo branco e texto escuro para garantir leitura em qualquer tema */
+    .podium-card {
+      background: #ffffff;
+      color: #111827;
+      border-color: #cbd5e1;
+      font-weight: 900;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+    }
+    .podium-1 { border-color: #d4a017; background: #ffffff; color: #111827; }
+    .podium-2 { border-color: #94a3b8; background: #ffffff; color: #111827; }
+    .podium-3 { border-color: #c16a35; background: #ffffff; color: #111827; }
 
     /* Modal de Acesso / Senha / Correção */
     .modal-backdrop {
@@ -788,14 +798,507 @@
       .print-table { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
       .print-table th, .print-table td { border: 1px solid #333; padding: 6px 8px; color: #000; }
     }
-  </style>
+  
+
+    /* =========================================================
+       ARENA PRO — TEMA CLARO PROFISSIONAL
+       Alterações exclusivamente visuais: nenhuma lógica/JS alterada.
+       ========================================================= */
+    :root {
+      color-scheme: light;
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #edf2f8;
+      --border: #d5deea;
+      --text: #172338;
+      --muted: #5d6b80;
+      --accent: #245fce;
+      --green: #13845f;
+      --amber: #b77912;
+      --red: #c43f4d;
+      --side-a: #245fce;
+      --side-b: #c43f4d;
+    }
+
+    body {
+      background: #f3f6fb !important;
+      color: #172338 !important;
+    }
+
+    header, .event-bar, .panel, .card, .section-card,
+    .tab-content, .modal-content, .settings-card,
+    .stat-card, .metric-card, .table-wrap {
+      color: #172338;
+    }
+
+    button, input, textarea, select {
+      color: #172338;
+    }
+
+    input, textarea, select {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #78869a;
+    }
+
+    .btn-ghost {
+      background: #edf2f8;
+      color: #24344d;
+      border-color: #d5deea;
+    }
+
+    .btn-danger {
+      color: #a52e3b;
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .wc-bracket {
+      background: #ffffff !important;
+      border: 1px solid #d5deea !important;
+      box-shadow: 0 5px 18px rgba(25, 45, 75, 0.07);
+      color: #172338 !important;
+    }
+
+    .wc-header {
+      border-bottom-color: #dce4ee !important;
+    }
+
+    .wc-key-card {
+      background: #f7f9fc !important;
+      border-color: #d5deea !important;
+      color: #172338 !important;
+    }
+
+    .wc-round-label {
+      color: #52627a !important;
+    }
+
+    .wc-match {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #172338 !important;
+      box-shadow: 0 2px 6px rgba(25, 45, 75, 0.06);
+    }
+
+    .wc-team {
+      color: #111827 !important;
+      background: #ffffff !important;
+      border-bottom-color: #e2e8f0 !important;
+      font-weight: 900 !important;
+    }
+
+    .wc-team.win {
+      background: #dcfce7 !important;
+      color: #000000 !important;
+      font-weight: 900;
+    }
+    .wc-team span, .wc-team strong, .wc-team b {
+      color: #000000 !important;
+    }
+
+    .wc-score {
+      background: #e9eef5 !important;
+      color: #172338 !important;
+    }
+
+    .wc-final-card {
+      background: linear-gradient(135deg, #fff8e7, #ffffff) !important;
+      color: #4a3510 !important;
+      border-color: #d6a642 !important;
+    }
+
+    .wc-final-card.bronze {
+      background: linear-gradient(135deg, #fff1e8, #ffffff) !important;
+      color: #71320f !important;
+      border-color: #d97745 !important;
+    }
+
+    .mirror-bracket-wrap {
+      background: #ffffff !important;
+      border-color: #d5deea !important;
+      box-shadow: 0 5px 18px rgba(25, 45, 75, 0.07);
+      color: #172338 !important;
+    }
+
+    .mirror-col-title {
+      color: #52627a !important;
+    }
+
+    .mirror-node {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #111827 !important;
+      font-weight: 900 !important;
+      box-shadow: 0 2px 5px rgba(25, 45, 75, 0.05);
+    }
+
+    .mirror-node.winner {
+      background: #dcfce7 !important;
+      border-color: #22a06b !important;
+      color: #000000 !important;
+      font-weight: 900 !important;
+    }
+    .mirror-node, .mirror-node * {
+      color: #000000 !important;
+    }
+
+    .mirror-final-box {
+      background: #fff7df !important;
+      border-color: #d6a642 !important;
+      color: #65480d !important;
+    }
+
+    .mirror-bronze-box {
+      background: #fff1e8 !important;
+      border-color: #d97745 !important;
+      color: #71320f !important;
+    }
+
+    .mirror-center {
+      border-left-color: #d5deea !important;
+      border-right-color: #d5deea !important;
+    }
+
+    .chrono-board {
+      background: #ffffff !important;
+      color: #172338 !important;
+      border-color: #2496c7 !important;
+    }
+
+    .chrono-card {
+      background: #f7f9fc !important;
+      border-color: #d5deea !important;
+      color: #172338 !important;
+    }
+
+    .chrono-time {
+      color: #087eae !important;
+    }
+
+    .fs-log {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      border-color: #d5deea !important;
+    }
+
+    .fs-footer {
+      border-top-color: #d5deea !important;
+    }
+
+    @media (max-width: 860px) {
+      .wc-bracket, .mirror-bracket-wrap {
+        padding: 12px !important;
+      }
+    }
+
+    @media print {
+      .wc-bracket, .mirror-bracket-wrap, .wc-match, .wc-key-card,
+      .mirror-node, .wc-team {
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+      }
+    }
+
+  
+
+
+    /* Abas e comandos superiores: texto preto em todos os estados */
+    .sub-tabs,
+    .sub-tabs button,
+    .sub-tabs button:hover,
+    .sub-tabs button:focus,
+    .sub-tabs button:active,
+    .sub-tabs button.active,
+    .sub-tabs-left .sub-tab,
+    .sub-tabs-left .sub-tab.active,
+    .sub-tabs-right button,
+    .sub-tabs-right button:hover,
+    .sub-tabs-right button:focus,
+    .sub-tabs-right button:active {
+      color: #000000 !important;
+      text-shadow: none !important;
+    }
+    .sub-tabs button::selection,
+    .sub-tabs button *::selection {
+      color: #000000 !important;
+      background: #cfe2ff !important;
+    }
+    .sub-tabs button:hover,
+    .sub-tabs button.active {
+      background-color: #e7edf5 !important;
+    }
+
+    /* GARANTIA: todo texto do chaveamento sempre preto */
+    .bracket-table-wrap,
+    .bracket-table-wrap *,
+    .wc-bracket,
+    .wc-bracket *,
+    .mirror-bracket-wrap,
+    .mirror-bracket-wrap * {
+      color: #000000 !important;
+    }
+    .bracket-table th,
+    .bracket-table td,
+    .side-pill-a,
+    .side-pill-b,
+    .winner-glow,
+    .badge-key-a,
+    .badge-key-b,
+    .badge-final,
+    .badge-bronze,
+    .wc-team,
+    .wc-score,
+    .wc-final-card,
+    .wc-final-card.bronze,
+    .mirror-node,
+    .mirror-final-box,
+    .mirror-bronze-box {
+      color: #000000 !important;
+    }
+
+
+    /* IDENTIDADE VISUAL PROFISSIONAL DO CHAVEAMENTO */
+    .bracket-table-wrap,
+    .wc-bracket,
+    .mirror-bracket-wrap {
+      background: #f5f7fb !important;
+      border: 1px solid #d7deea !important;
+      border-radius: 18px !important;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .08) !important;
+      padding: 18px !important;
+    }
+    .bracket-table {
+      border-collapse: separate !important;
+      border-spacing: 0 !important;
+      background: #fff !important;
+      border-radius: 12px !important;
+      overflow: hidden !important;
+    }
+    .bracket-table th {
+      background: #e8edf5 !important;
+      color: #172033 !important;
+      border-bottom: 2px solid #cbd5e1 !important;
+      font-size: .72rem !important;
+      letter-spacing: .09em !important;
+      padding: 15px 16px !important;
+    }
+    .bracket-table td {
+      background: #fff !important;
+      color: #172033 !important;
+      border-bottom: 1px solid #e6eaf0 !important;
+      padding: 14px 16px !important;
+      font-weight: 600 !important;
+    }
+    .bracket-table tbody tr:nth-child(even) td { background: #f8fafc !important; }
+    .bracket-table tbody tr:hover td { background: #eef4ff !important; }
+    .side-pill-a, .side-pill-b {
+      background: #eef4ff !important;
+      border: 1px solid #8fb4f5 !important;
+      border-left: 4px solid #2563eb !important;
+      border-radius: 8px !important;
+      color: #172033 !important;
+      padding: 7px 11px !important;
+    }
+    .side-pill-b {
+      background: #fff1f2 !important;
+      border-color: #fda4af !important;
+      border-left-color: #dc2626 !important;
+    }
+    .winner-glow {
+      background: #e8f7ef !important;
+      color: #14532d !important;
+      box-shadow: inset 0 0 0 1px #86c9a2 !important;
+    }
+    .wc-bracket, .mirror-bracket-wrap {
+      background: linear-gradient(145deg, #f8fafc, #edf2f8) !important;
+      color: #172033 !important;
+    }
+    .wc-header, .mirror-bracket-header {
+      padding: 4px 2px 15px !important;
+      border-bottom: 1px solid #d9e1ec !important;
+      margin-bottom: 18px !important;
+    }
+    .wc-header strong, .mirror-bracket-header strong { color: #111827 !important; }
+    .wc-keys-grid { gap: 18px !important; }
+    .wc-key-card {
+      background: #fff !important;
+      border: 1px solid #dce3ed !important;
+      border-radius: 14px !important;
+      padding: 16px !important;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, .045) !important;
+    }
+    .wc-key-title {
+      color: #111827 !important;
+      padding-bottom: 11px !important;
+      border-bottom: 1px solid #e8edf3 !important;
+    }
+    .wc-round-label, .mirror-col-title {
+      color: #64748b !important;
+      font-size: .68rem !important;
+      letter-spacing: .11em !important;
+      margin: 8px 0 !important;
+    }
+    .wc-match {
+      background: #fff !important;
+      border: 1px solid #d8e0eb !important;
+      border-radius: 10px !important;
+      box-shadow: 0 3px 9px rgba(15, 23, 42, .05) !important;
+    }
+    .wc-match:hover { border-color: #648bd2 !important; box-shadow: 0 7px 16px rgba(37, 99, 235, .12) !important; }
+    .wc-team {
+      color: #172033 !important;
+      padding: 10px 12px !important;
+      border-bottom: 1px solid #edf0f4 !important;
+    }
+    .wc-team.a { border-left: 4px solid #2563eb !important; }
+    .wc-team.b { border-left: 4px solid #dc2626 !important; }
+    .wc-team.win { background: #eaf7ef !important; color: #14532d !important; }
+    .wc-score {
+      background: #edf1f6 !important;
+      color: #111827 !important;
+      border: 1px solid #dbe2eb !important;
+      min-width: 25px !important;
+      text-align: center !important;
+    }
+    .wc-finals-bar { gap: 16px !important; }
+    .wc-final-card, .wc-final-card.bronze {
+      background: #fff !important;
+      border: 1px solid #d7b66b !important;
+      border-top: 4px solid #c99a32 !important;
+      border-radius: 14px !important;
+      box-shadow: 0 5px 16px rgba(15, 23, 42, .06) !important;
+      padding: 16px !important;
+    }
+    .wc-final-card.bronze {
+      border-color: #d6a18a !important;
+      border-top-color: #b86b45 !important;
+    }
+    .mirror-bracket-grid { gap: 18px !important; }
+    .mirror-node, .mirror-final-box, .mirror-bronze-box {
+      background: #fff !important;
+      color: #172033 !important;
+      border: 1px solid #d7e0eb !important;
+      border-radius: 10px !important;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, .05) !important;
+      padding: 11px 13px !important;
+    }
+    .mirror-final-box {
+      border: 2px solid #c99a32 !important;
+      background: #fffdf6 !important;
+    }
+    .mirror-bronze-box {
+      border: 2px solid #b86b45 !important;
+      background: #fff9f6 !important;
+    }
+    @media (max-width: 700px) {
+      .bracket-table-wrap, .wc-bracket, .mirror-bracket-wrap { padding: 10px !important; border-radius: 12px !important; }
+      .wc-key-card { padding: 11px !important; }
+    }
+
+
+
+    /* Chaveamento em formato escada: cada fase avança visualmente para baixo */
+    .wc-rounds {
+      align-items: flex-start !important;
+      min-height: 430px;
+      gap: 18px !important;
+      padding: 8px 4px 22px !important;
+    }
+    .wc-round {
+      align-self: stretch;
+      min-height: 410px;
+      justify-content: flex-start !important;
+      gap: 14px !important;
+    }
+    .wc-round:nth-child(2) { padding-top: 48px; }
+    .wc-round:nth-child(3) { padding-top: 96px; }
+    .wc-round:nth-child(4) { padding-top: 144px; }
+    .wc-round:nth-child(5) { padding-top: 192px; }
+    .wc-round-label {
+      background: #edf3fb;
+      border: 1px solid #d7e1ef;
+      border-radius: 7px;
+      padding: 6px 8px;
+      color: #24364f !important;
+      position: relative;
+      z-index: 1;
+    }
+    .wc-match {
+      border-radius: 9px !important;
+      border: 1px solid #c7d2e0 !important;
+      box-shadow: 0 3px 8px rgba(22, 38, 60, .08) !important;
+      min-height: 66px;
+    }
+    .wc-round:not(:last-child) .wc-match::after {
+      right: -19px !important;
+      width: 19px !important;
+      background: #8da4c2 !important;
+      height: 2px !important;
+    }
+    .wc-team.a { border-left: 4px solid #2563eb !important; }
+    .wc-team.b { border-left: 4px solid #dc2626 !important; }
+    .wc-team.win { background: #dcfce7 !important; }
+    @media (max-width: 860px) {
+      .wc-rounds { min-height: 360px; }
+      .wc-round { min-height: 340px; }
+      .wc-round:nth-child(2) { padding-top: 38px; }
+      .wc-round:nth-child(3) { padding-top: 76px; }
+      .wc-round:nth-child(4) { padding-top: 114px; }
+      .wc-round:nth-child(5) { padding-top: 152px; }
+    }
+    @media print {
+      .wc-rounds { min-height: 0 !important; }
+      .wc-round { min-height: 0 !important; }
+    }
+
+  
+    /* Mata-mata no estilo Copa do Mundo: fases em colunas, avanço visual claro */
+    .wc-bracket { overflow-x: auto !important; }
+    .wc-keys-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      min-width: 1040px !important;
+      align-items: stretch !important;
+    }
+    .wc-key-card { min-width: 0; }
+    .wc-rounds {
+      display: flex !important;
+      align-items: stretch !important;
+      gap: 22px !important;
+      min-height: 0 !important;
+      padding: 8px 4px 14px !important;
+    }
+    .wc-round {
+      min-width: 190px !important;
+      min-height: 0 !important;
+      justify-content: space-around !important;
+      gap: 16px !important;
+      padding-top: 0 !important;
+    }
+    .wc-round:nth-child(2), .wc-round:nth-child(3),
+    .wc-round:nth-child(4), .wc-round:nth-child(5) { padding-top: 0 !important; }
+    .wc-round-label { position: static !important; }
+    .wc-match { min-width: 175px; }
+    .wc-finals-bar { grid-template-columns: minmax(280px, 1.2fr) minmax(260px, .8fr) !important; }
+    .wc-final-card { min-height: 126px; }
+    @media (max-width: 760px) {
+      .wc-keys-grid { grid-template-columns: 1fr !important; min-width: 0 !important; }
+      .wc-rounds { overflow-x: auto !important; }
+      .wc-finals-bar { grid-template-columns: 1fr !important; }
+    }
+</style>
   <meta name="theme-color" content="#0b101b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Arena Pro">
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
 </head>
 <body>
@@ -803,7 +1306,7 @@
     <header>
       <div>
         <h1>ARENA PRO — Chaveamento & Placar Multi-Modalidade</h1>
-        <p>Pontos separados CBJJ, correção protegida por senha 26, chaveamento em tabela com avanços, pódio (1º/2º/3º) e A4.</p>
+        <p>Pontos separados CBJJ, chaveamento eliminatório no estilo Copa do Mundo, pódio (1º/2º/3º) e impressão A4.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-success" id="installPwaBtn" style="display:none;">📲 Instalar App</button>
@@ -864,7 +1367,7 @@
         <div class="fs-clock" id="fsClock">05:00</div>
         <button class="btn-primary" id="fsToggleTimer">▶ Iniciar Tempo</button>
         <button class="btn-ghost" id="fsResetTimer">↺ Zerar</button>
-        <button class="btn-amber" id="fsCorrectBtn">🛠️ Corrigir Placar (Senha 26)</button>
+        <button class="btn-amber" id="fsCorrectBtn">🛠️ Corrigir Placar</button>
       </div>
     </div>
 
@@ -1138,13 +1641,13 @@
       ensureFirstAccessPin(() => {
         openAuthModal({
           title: `Autorização — ${actionLabel}`,
-          desc: "Digite a senha 26 para confirmar esta ação.",
+          desc: "Confirme a autorização para continuar.",
           fields: [
-            { id: "actionPass", label: "Senha da ação", maxLength: 6, placeholder: "Digite 26" }
+            { id: "actionPass", label: "Senha da ação", maxLength: 6, placeholder: "••••" }
           ],
           onConfirm: () => {
             if (document.getElementById("actionPass").value.trim() !== ACTION_PIN) {
-              document.getElementById("authError").textContent = "Senha inválida. A senha para esta ação é 26.";
+              document.getElementById("authError").textContent = "Senha inválida.";
               return;
             }
             closeAuthModal();
@@ -1218,14 +1721,30 @@
       if (round.matches.some(m => !m.winner)) return;
 
       if (round.byePlayer && !round.byeMatch) {
-        const losers = round.matches.map(loserName).filter(Boolean);
-        if (!losers.length) {
-          round.byeMatch = { id: newId(), tag: key.tag, title: `${key.label} • R${round.number} • BYE`, a: round.byePlayer, b: "BYE", winner: "a", winMethod: "BYE", score: { a: { points: 0, advantages: 0, penalties: 0 }, b: { points: 0, advantages: 0, penalties: 0 } }, history: [], remainingSeconds: durationSeconds, timerRunning: false };
-        } else {
-          const opp = losers[Math.floor(Math.random() * losers.length)];
-          round.byeMatch = makeMatch(round.byePlayer, opp, durationSeconds, `${key.label} • R${round.number} • BYE`, key.tag);
-          return;
+        // Regra especial do Arena Pro: o BYE não avança automaticamente.
+        // Depois de encerradas as lutas regulares da rodada, o atleta do BYE
+        // enfrenta o perdedor da última luta regular (a que fecha a sequência
+        // visual da rodada). O vencedor dessa disputa segue no chaveamento.
+        const lastRegularMatch = round.matches[round.matches.length - 1];
+        const opponent = lastRegularMatch ? loserName(lastRegularMatch) : null;
+        if (opponent) {
+          round.byeMatch = makeMatch(
+            round.byePlayer,
+            opponent,
+            durationSeconds,
+            `${key.label} • R${round.number} • Disputa do BYE`,
+            key.tag
+          );
+          return; // aguarda o resultado da disputa do BYE antes de avançar
         }
+        // Segurança para uma rodada sem luta regular: BYE isolado.
+        round.byeMatch = {
+          id: newId(), tag: key.tag,
+          title: `${key.label} • R${round.number} • BYE`,
+          a: round.byePlayer, b: "BYE", winner: "a", winMethod: "BYE",
+          score: { a: { points: 0, advantages: 0, penalties: 0 }, b: { points: 0, advantages: 0, penalties: 0 } },
+          history: [], remainingSeconds: durationSeconds, timerRunning: false
+        };
       }
       if (round.byePlayer && round.byeMatch && !round.byeMatch.winner) return;
 
@@ -1304,7 +1823,7 @@
           : `<p style="color:var(--muted);font-size:0.85rem;">Sem lançamentos registrados para reverter.</p>`;
 
         openAuthModal({
-          title: "Corrigir Placar (Autorizado — Senha 26)",
+          title: "Corrigir Placar (Autorizado)",
           desc: "Remova um lançamento errado (ex.: tirar os 4 pontos inteiros de uma vez) ou ajuste manualmente.",
           htmlContent: `
             <div style="margin-bottom:12px;">
@@ -1752,7 +2271,7 @@
       const ev = currentEvent();
       const sel = document.getElementById("eventSelect");
       sel.innerHTML = state.events.map(e => `<option value="${e.id}" ${e.id === ev.id ? "selected" : ""}>${e.name}</option>`).join("");
-      document.getElementById("eventMeta").textContent = `${ev.modalities.length} modalidade(s) • Senha de ação/correção: 26`;
+      document.getElementById("eventMeta").textContent = `${ev.modalities.length} modalidade(s)`;
     }
 
     function renderModalityTabs() {
@@ -1809,8 +2328,8 @@
               </div>
             </div>
             <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn-ghost" id="editModBtn">Editar Modalidade (Senha 26)</button>
-              <button class="btn-danger" id="deleteModBtn">Excluir Modalidade (Senha 26)</button>
+              <button class="btn-ghost" id="editModBtn">Editar Modalidade</button>
+              <button class="btn-danger" id="deleteModBtn">Excluir Modalidade</button>
             </div>
           </div>
           <div>
@@ -1845,14 +2364,14 @@
       document.getElementById("editModBtn").addEventListener("click", () => {
         openAuthModal({
           title: "Editar Modalidade",
-          desc: "Digite a senha 26 para alterar o nome da modalidade.",
+          desc: "Confirme a autorização para alterar o nome da modalidade.",
           fields: [
-            { id: "passEditMod", label: "Senha (26)", maxLength: 6, placeholder: "26" },
+            { id: "passEditMod", label: "Senha", maxLength: 6, placeholder: "••••" },
             { id: "newModName", label: "Novo nome", type: "text", inputMode: "text", maxLength: 60, placeholder: mod.name }
           ],
           onConfirm: () => {
             if (document.getElementById("passEditMod").value.trim() !== ACTION_PIN) {
-              document.getElementById("authError").textContent = "Senha incorreta (use 26).";
+              document.getElementById("authError").textContent = "Senha incorreta.";
               return;
             }
             const nn = document.getElementById("newModName").value.trim();
@@ -1921,14 +2440,14 @@
           editBtn.addEventListener("click", () => {
             openAuthModal({
               title: "Editar Jogador / Atleta",
-              desc: "Digite a senha 26 para editar este atleta.",
+              desc: "Confirme a autorização para editar este atleta.",
               fields: [
-                { id: "passAthEdit", label: "Senha (26)", maxLength: 6, placeholder: "26" },
+                { id: "passAthEdit", label: "Senha", maxLength: 6, placeholder: "••••" },
                 { id: "newAthName", label: "Novo nome", type: "text", inputMode: "text", maxLength: 60, placeholder: athlete }
               ],
               onConfirm: () => {
                 if (document.getElementById("passAthEdit").value.trim() !== ACTION_PIN) {
-                  document.getElementById("authError").textContent = "Senha incorreta (use 26).";
+                  document.getElementById("authError").textContent = "Senha incorreta.";
                   return;
                 }
                 const nn = document.getElementById("newAthName").value.trim();
@@ -1997,7 +2516,7 @@
       }
 
       if (mod.draw) {
-        drawBtn.textContent = "🔒 Resortear Chaveamento (Senha 26)";
+        drawBtn.textContent = "🔒 Resortear Chaveamento";
       }
 
       drawBtn.addEventListener("click", () => {
@@ -2032,8 +2551,11 @@
           };
           pairsHtml += `<div class="mirror-pair">${renderMatchCard(m1)}${m2 ? renderMatchCard(m2) : ""}</div>`;
         }
-        if (round.byePlayer) {
-          pairsHtml += `<div class="mirror-pair"><div class="mirror-node">⭐ BYE: <b>${round.byePlayer}</b></div></div>`;
+        if (round.byeMatch && round.byeMatch.b !== "BYE") {
+          const bm = round.byeMatch;
+          pairsHtml += `<div class="mirror-pair"><div class="mirror-node" data-mirror-match="${keyObj.tag}:${rIdx}:${bm.id}" title="Clique para abrir a disputa do BYE"><div class="${bm.winner === "a" ? "winner" : ""}">⭐ ${bm.a} <b>(${bm.score.a.points})</b></div><div class="${bm.winner === "b" ? "winner" : ""}" style="margin-top:2px;">⚔️ ${bm.b} <b>(${bm.score.b.points})</b></div><small>Disputa do BYE</small></div></div>`;
+        } else if (round.byePlayer) {
+          pairsHtml += `<div class="mirror-pair"><div class="mirror-node">⭐ BYE aguardando: <b>${round.byePlayer}</b></div></div>`;
         }
         const title = rIdx === keyObj.rounds.length - 1 && keyObj.champion ? `Campeão ${keyObj.label}` : `Rodada ${round.number}`;
         return `<div class="mirror-col"><div class="mirror-col-title">${title}</div>${pairsHtml}</div>`;
@@ -2137,9 +2659,19 @@
             </div>
           `).join("");
 
-          const byeHtml = r.byePlayer ? `
+          const byeHtml = r.byeMatch && r.byeMatch.b !== "BYE" ? `
+            <div class="wc-match" data-wc-match="${keyObj.tag}:${rIdx}:${r.byeMatch.id}" title="Clique para abrir a disputa do BYE">
+              <div class="wc-team a ${r.byeMatch.winner === "a" ? "win" : ""}">
+                <span>⭐ ${r.byeMatch.a}</span><span class="wc-score">${r.byeMatch.score.a.points}</span>
+              </div>
+              <div class="wc-team b ${r.byeMatch.winner === "b" ? "win" : ""}">
+                <span>⚔️ ${r.byeMatch.b}</span><span class="wc-score">${r.byeMatch.score.b.points}</span>
+              </div>
+              <div style="font-size:.72rem;text-align:center;padding:3px;color:var(--muted);">DISPUTA DO BYE</div>
+            </div>
+          ` : r.byePlayer ? `
             <div class="wc-match" style="cursor:default;opacity:0.9;">
-              <div class="wc-team"><span>⭐ BYE: ${r.byePlayer}</span><span class="wc-score">-</span></div>
+              <div class="wc-team"><span>⭐ BYE aguardando: ${r.byePlayer}</span><span class="wc-score">-</span></div>
             </div>
           ` : "";
 
@@ -2252,58 +2784,9 @@
         return;
       }
 
-      const rows = collectBracketRows(mod);
-      const wrap = document.createElement("div");
-      wrap.className = "bracket-table-wrap";
-
-      const table = document.createElement("table");
-      table.className = "bracket-table";
-      table.innerHTML = `
-        <thead>
-          <tr>
-            <th>Chave</th>
-            <th>Confronto</th>
-            <th>Lado Azul (A)</th>
-            <th>Lado Vermelho (B)</th>
-            <th>Avanço / Status</th>
-            <th>Ação</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      `;
-
-      const tbody = table.querySelector("tbody");
-      rows.forEach(r => {
-        const m = r.match;
-        const tr = document.createElement("tr");
-        const badgeClass = r.keyName === "keyA" ? "badge-key-a" : r.keyName === "keyB" ? "badge-key-b" : r.keyName === "grandFinal" ? "badge-final" : "badge-bronze";
-        const winA = m.winner === "a" ? "winner-glow" : "";
-        const winB = m.winner === "b" ? "winner-glow" : "";
-        const advanceText = m.winner ? `➡️ Avançou: <b>${winnerName(m)}</b> (${m.winMethod})` : `⏳ ${formatTime(m.remainingSeconds)}`;
-
-        tr.innerHTML = `
-          <td><span class="${badgeClass}">${r.keyBadge}</span></td>
-          <td><b>${m.title}</b></td>
-          <td><span class="side-pill-a ${winA}">🔵 ${m.a} • ${m.score.a.points}p</span></td>
-          <td><span class="side-pill-b ${winB}">🔴 ${m.b} • ${m.score.b.points}p</span></td>
-          <td>${advanceText}</td>
-          <td></td>
-        `;
-
-        const actionCell = tr.lastElementChild;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = m.winner ? "btn-ghost" : "btn-primary";
-        btn.style.padding = "7px 11px";
-        btn.style.fontSize = "0.82rem";
-        btn.textContent = m.winner ? "Ver Placar" : "▶ Iniciar";
-        btn.addEventListener("click", () => openFullscreenMatch(mod, r.keyName, m, !m.winner));
-        actionCell.appendChild(btn);
-        tbody.appendChild(tr);
-      });
-
-      wrap.appendChild(table);
-      container.appendChild(wrap);
+      // Exibe o chaveamento no formato mata-mata de Copa do Mundo:
+      // duas chaves avançam por rodadas até a grande final.
+      renderWorldCupBracket(mod, container);
 
       const d = mod.draw;
       const thirdText = (d.thirds && d.thirds.length) ? d.thirds.join(" e ") : "A definir";
@@ -2315,6 +2798,7 @@
         <div class="podium-card podium-3">🥉 3º Colocado: ${thirdText}</div>
       `;
       container.appendChild(pod);
+      return;
     }
 
     function renderResultsView(mod, container) {
@@ -2390,14 +2874,14 @@
       const ev = currentEvent();
       openAuthModal({
         title: "Editar Evento",
-        desc: "Digite a senha 26 para editar o nome do evento.",
+        desc: "Confirme a autorização para editar o nome do evento.",
         fields: [
-          { id: "passEvEdit", label: "Senha (26)", maxLength: 6, placeholder: "26" },
+          { id: "passEvEdit", label: "Senha", maxLength: 6, placeholder: "••••" },
           { id: "newEvName", label: "Novo nome do evento", type: "text", inputMode: "text", maxLength: 80, placeholder: ev.name }
         ],
         onConfirm: () => {
           if (document.getElementById("passEvEdit").value.trim() !== ACTION_PIN) {
-            document.getElementById("authError").textContent = "Senha incorreta (use 26).";
+            document.getElementById("authError").textContent = "Senha incorreta.";
             return;
           }
           const nn = document.getElementById("newEvName").value.trim();
@@ -2485,20 +2969,35 @@
 
     let deferredPrompt = null;
     const installBtn = document.getElementById("installPwaBtn");
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+    // O iOS não dispara beforeinstallprompt: mostramos instruções próprias.
+    if (installBtn && isIOS && !isStandalone) installBtn.style.display = "inline-flex";
+
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      if (installBtn) installBtn.style.display = "inline-flex";
+      if (installBtn && !isStandalone) installBtn.style.display = "inline-flex";
     });
+
     if (installBtn) {
       installBtn.addEventListener("click", async () => {
-        if (!deferredPrompt) return;
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        deferredPrompt = null;
-        installBtn.style.display = "none";
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          installBtn.style.display = "none";
+          return;
+        }
+        if (isIOS) {
+          alert("Para instalar no iPhone/iPad:\n\n1. Abra este endereço no Safari.\n2. Toque no botão Compartilhar (quadrado com seta para cima).\n3. Escolha ‘Adicionar à Tela de Início’.\n4. Confirme em ‘Adicionar’.\n\nNão use uma aba privada.");
+        } else {
+          alert("Para instalar o Arena Pro, abra o endereço publicado em HTTPS no Chrome ou Edge e use o menu do navegador → ‘Instalar Arena Pro’ ou ‘Adicionar à tela inicial’. Se a opção não aparecer, atualize a página e verifique se todos os arquivos do app foram enviados juntos.");
+        }
       });
     }
+
     window.addEventListener("appinstalled", () => {
       if (installBtn) installBtn.style.display = "none";
     });

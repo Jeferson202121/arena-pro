@@ -1,24 +1,29 @@
-# Arena Pro — Chaveamento & Placar Multi-Modalidade (PWA)
+# Arena Pro — Chaveamento & Placar (PWA)
 
-Aplicativo web instalável (PWA) com salvamento 100% local no próprio aparelho (`localStorage`).
+O Arena Pro está preparado como **Progressive Web App (PWA)**: pode ser instalado como aplicativo em Android, iPhone/iPad e computadores compatíveis, sem precisar publicar na Play Store ou App Store.
 
-## Arquivos incluídos
-- `index.html` — Aplicativo completo (chaveamento, placar, cronômetros, impressão A4 e botão de instalação)
-- `manifest.json` — Configuração de aplicativo instalável (Android, iPhone, PC e Notebook)
-- `sw.js` — Service Worker para funcionamento offline após o primeiro carregamento
-- `icon.svg` — Ícone do aplicativo
+## Arquivos
+- `index.html` — aplicativo completo.
+- `manifest.json` — nome, aparência, tela independente e ícones PWA.
+- `sw.js` — cache dos arquivos principais para abrir offline após o primeiro acesso.
+- `icon.svg`, `icon-180.png`, `icon-192.png`, `icon-512.png` — ícones do Arena Pro.
 
-## Como publicar no GitHub Pages
-1. Crie um repositório público no GitHub (ex.: `arena-pro`).
-2. Envie todos os arquivos (`index.html`, `manifest.json`, `sw.js`, `icon.svg`, `README.md`) para a raiz do repositório.
-3. No repositório, acesse **Settings → Pages**.
-4. Em **Source**, selecione **Deploy from a branch**, escolha `main` e pasta `/ (root)` e clique em **Save**.
-5. O app ficará disponível em `https://SEU-USUARIO.github.io/arena-pro/`.
+## Publicar no GitHub Pages
+1. Extraia o ZIP.
+2. Envie **todos os arquivos juntos** para a raiz do repositório GitHub, substituindo os arquivos antigos.
+3. No GitHub, entre em **Settings → Pages**.
+4. Selecione a branch `main` e a pasta `/ (root)` e salve.
+5. Aguarde a publicação e abra o endereço `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
 
-## Como instalar nos aparelhos
-- **Android (Chrome):** Abra o link e toque em **📲 Instalar App** (ou no menu `⋮` → **Instalar app**).
-- **iPhone (Safari):** Abra o link, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
-- **PC / Notebook (Chrome ou Edge):** Abra o link e clique em **📲 Instalar App** no topo ou no ícone de instalação na barra de endereços.
+A instalação exige endereço seguro HTTPS (GitHub Pages já fornece HTTPS). Não abra o `index.html` diretamente como arquivo local para instalar.
 
-## Salvamento dos eventos
-Todos os eventos, modalidades, atletas, chaveamentos e placares são salvos automaticamente no armazenamento local (`localStorage`) do aparelho utilizado.
+## Instalar
+- **Android:** abra o link no Chrome. Toque em **Instalar App** ou no menu ⋮ → **Instalar app** / **Adicionar à tela inicial**.
+- **iPhone/iPad:** abra o link no **Safari** → **Compartilhar** → **Adicionar à Tela de Início** → **Adicionar**. O botão do app mostra essas instruções porque o Safari não oferece o mesmo botão automático do Android.
+- **Windows (PC/notebook):** abra no Chrome ou Edge → clique em **Instalar App** ou no ícone de instalação na barra de endereço. Também pode usar o menu do navegador → **Aplicativos** → **Instalar este site como aplicativo**.
+- **macOS e outros sistemas:** use um navegador compatível com instalação de PWA; se não houver opção de instalação, o app continua utilizável pelo navegador.
+
+## Dados e funcionamento offline
+Os eventos, atletas, chaves e placares ficam salvos no armazenamento local do navegador/aparelho. Cada aparelho mantém seus próprios dados: a instalação em outro aparelho **não transfere nem sincroniza automaticamente** os eventos. Abra o app online pelo menos uma vez para baixar os arquivos; depois, a interface principal pode abrir offline. Recursos que dependam de internet continuarão indisponíveis sem conexão.
+
+**Importante:** antes de substituir a versão publicada, faça uma cópia de segurança dos dados. Limpar os dados do navegador ou desinstalar o app pode apagar informações armazenadas localmente.
