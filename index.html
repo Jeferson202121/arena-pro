@@ -1831,6 +1831,17 @@
       if (!d) return;
       const totalParticipants = modality.participants.length;
 
+      // Regra especial para 3 inscritos: a final acontece dentro da Chave Única.
+      // O derrotado da disputa do BYE recebe automaticamente o 3º lugar.
+      if (totalParticipants === 3 && d.keyA.champion) {
+        d.champion = d.keyA.champion;
+        d.runnerUp = d.keyA.runnerUp || null;
+        const firstRound = d.keyA.rounds && d.keyA.rounds[0];
+        const byeMatch = firstRound && firstRound.byeMatch;
+        d.thirds = byeMatch && byeMatch.winner ? [loserName(byeMatch)] : [];
+        return;
+      }
+
       if (d.keyA.champion && d.keyB.champion) {
         if (!d.grandFinal) {
           d.grandFinal = makeMatch(d.keyA.champion, d.keyB.champion, d.durationSeconds, "Grande Final", "final");
@@ -2234,26 +2245,6 @@
 
       if (keyName === "keyA" || keyName === "keyB") {
         advanceKey(modality.draw[keyName], modality.draw.durationSeconds);
-
-        // Com três inscritos: o atleta isolado (BYE) enfrenta o perdedor do único
-        // confronto inicial. O vencedor desse combate disputa a grande final
-        // contra o vencedor do primeiro confronto.
-        if (modality.draw.threeAthleteBye && keyName === "keyA") {
-          const firstRound = modality.draw.keyA.rounds[0];
-          const firstMatch = firstRound && firstRound.matches[0];
-          const byeRound = modality.draw.keyB.rounds[0];
-          if (firstMatch && firstMatch.winner && byeRound && byeRound.byePlayer && !byeRound.byeMatch) {
-            const loser = loserName(firstMatch);
-            byeRound.byeMatch = makeMatch(
-              byeRound.byePlayer,
-              loser,
-              modality.draw.durationSeconds,
-              "Chave B • Disputa do BYE contra o perdedor",
-              "keyB"
-            );
-          }
-        }
-
         checkFinalsAndPodium(modality);
       } else if (keyName === "grandFinal") {
         modality.draw.champion = winnerName(match);
@@ -2580,7 +2571,28 @@
         const mixed = shuffle(names);
         const half = Math.ceil(mixed.length / 2);
         const sec = mod.durationMinutes * 60;
-        // Um inscrito: campeão automático.
+        // Categoria com 3 inscritos: os três ficam na mesma chave.
+        // Dois disputam a primeira luta; o terceiro (BYE) enfrenta o perdedor.
+        // O perdedor da disputa do BYE fica automaticamente em 3º lugar.
+        if (mixed.length === 3) {
+          mod.draw = {
+            durationSeconds: sec,
+            thirdPlaceMode: mod.thirdPlaceMode,
+            keyA: makeKey(mixed, sec, "Chave Única", "keyA"),
+            keyB: makeKey([], sec, "Chave B", "keyB"),
+            thirdPlaceMatch: null,
+            grandFinal: null,
+            champion: null,
+            runnerUp: null,
+            thirds: [],
+            automaticThirdPlace: true
+          };
+          state.activeView = "bracket";
+          saveState();
+          render();
+          return;
+        }
+        // Categoria com apenas um inscrito: campeão automático, sem chaveamento.
         if (mixed.length === 1) {
           mod.draw = {
             durationSeconds: sec,
@@ -2599,40 +2611,17 @@
           render();
           return;
         }
-
-        const keyAPlayers = mixed.slice(0, half);
-        const keyBPlayers = mixed.slice(half);
-        const keyA = makeKey(keyAPlayers, sec, "Chave A", "keyA");
-        const keyB = makeKey(keyBPlayers, sec, "Chave B", "keyB");
-
-        // Dois inscritos: ambos recebem BYE nas chaves e já entram diretamente na grande final.
-        if (mixed.length === 2) {
-          keyA.champion = keyAPlayers[0];
-          keyB.champion = keyBPlayers[0];
-          mod.draw = {
-            durationSeconds: sec,
-            thirdPlaceMode: mod.thirdPlaceMode,
-            keyA, keyB,
-            thirdPlaceMatch: null,
-            grandFinal: makeMatch(keyAPlayers[0], keyBPlayers[0], sec, "Grande Final", "final"),
-            champion: null,
-            runnerUp: null,
-            thirds: [],
-            directFinal: true
-          };
-        } else {
-          mod.draw = {
-            durationSeconds: sec,
-            thirdPlaceMode: mod.thirdPlaceMode,
-            keyA, keyB,
-            thirdPlaceMatch: null,
-            grandFinal: null,
-            champion: null,
-            runnerUp: null,
-            thirds: [],
-            threeAthleteBye: mixed.length === 3
-          };
-        }
+        mod.draw = {
+          durationSeconds: sec,
+          thirdPlaceMode: mod.thirdPlaceMode,
+          keyA: makeKey(mixed.slice(0, half), sec, "Chave A", "keyA"),
+          keyB: makeKey(mixed.slice(half), sec, "Chave B", "keyB"),
+          thirdPlaceMatch: null,
+          grandFinal: null,
+          champion: null,
+          runnerUp: null,
+          thirds: []
+        };
         state.activeView = "bracket";
         saveState();
         render();
