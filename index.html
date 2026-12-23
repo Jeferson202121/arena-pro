@@ -2394,7 +2394,7 @@
             </div>
           </div>
           <div>
-            <label>Jogadores / Atletas (um por linha — mínimo 4, aceita par ou ímpar com BYE)</label>
+            <label>Jogadores / Atletas (um por linha — aceita qualquer quantidade; com 1 inscrito, campeão automático)</label>
             <textarea id="modParticipantsInput">${mod.participantsText}</textarea>
             <button class="btn-primary" id="drawBtn" style="width:100%;margin-top:12px;padding:13px;">
               ⚡ Sortear Chaveamento & Ir para Tabela
@@ -2482,7 +2482,7 @@
         list.replaceChildren();
         const names = parseNames(ta.value);
         mod.participants = names;
-        drawBtn.disabled = names.length < 4;
+        drawBtn.disabled = names.length < 1;
 
         names.forEach((athlete, idx) => {
           const row = document.createElement("div");
@@ -2556,10 +2556,29 @@
 
       function executeDraw() {
         const names = parseNames(ta.value);
-        if (names.length < 4) return;
+        if (names.length < 1) return;
         const mixed = shuffle(names);
         const half = Math.ceil(mixed.length / 2);
         const sec = mod.durationMinutes * 60;
+        // Categoria com apenas um inscrito: campeão automático, sem chaveamento.
+        if (mixed.length === 1) {
+          mod.draw = {
+            durationSeconds: sec,
+            thirdPlaceMode: mod.thirdPlaceMode,
+            keyA: makeKey(mixed, sec, "Chave A", "keyA"),
+            keyB: makeKey([], sec, "Chave B", "keyB"),
+            thirdPlaceMatch: null,
+            grandFinal: null,
+            champion: mixed[0],
+            runnerUp: null,
+            thirds: [],
+            automaticChampion: true
+          };
+          state.activeView = "bracket";
+          saveState();
+          render();
+          return;
+        }
         mod.draw = {
           durationSeconds: sec,
           thirdPlaceMode: mod.thirdPlaceMode,
@@ -2582,7 +2601,7 @@
 
       drawBtn.addEventListener("click", () => {
         const names = parseNames(ta.value);
-        if (names.length < 4) return;
+        if (names.length < 1) return;
         if (mod.draw) {
           requireActionPassword("Resortear Modalidade Já Sorteada", executeDraw);
           return;
