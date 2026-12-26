@@ -1,4 +1,4 @@
-const CACHE_NAME = "arena-pro-pwa-v7";
+const CACHE_NAME = "arena-pro-pwa-v8";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

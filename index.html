@@ -2478,6 +2478,9 @@
         </div>
       `;
 
+      const registryBox=document.createElement("div");
+      registryBox.style.cssText="margin-top:16px;border:1px solid var(--border);padding:12px;border-radius:10px";
+      container.append(registryBox); registryEditor(currentEvent(),registryBox,()=>{});
       document.getElementById("competitionFormat").addEventListener("change", e => {
         mod.format = e.target.value;
         saveState();
@@ -3141,7 +3144,7 @@
         const map=cfg.series || {};
         for (const p of medalPodium(mod)) {
           const individual=cfg.type === "individual";
-          const series=individual ? (Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : "") : p.name;
+          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (individual ? "" : p.name);
           if (!series || !series.trim()) continue;
           const key=series.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
           if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,individual:0,collective:0,points:0});
@@ -3159,45 +3162,66 @@
       const rows=medalRows(ev);
       return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Pts. individual</th><th>Pts. coletivo</th><th>Total</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td>${r.individual}</td><td>${r.collective}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
     }
+    function teamRegistry(ev) {
+      if (!Array.isArray(ev.teamRegistry)) ev.teamRegistry=[];
+      return ev.teamRegistry;
+    }
+    function registryEditor(ev, host, onChange) {
+      const teams=teamRegistry(ev);
+      host.innerHTML=`<h3>Lista de turmas / equipes</h3><p>Cadastre uma vez para selecionar nas modalidades deste evento.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="newTeamName" placeholder="Ex.: 6C ou nome da equipe"><button class="btn-primary" id="addTeam">Adicionar</button></div><div id="teamList"></div>`;
+      const list=host.querySelector("#teamList"), input=host.querySelector("#newTeamName");
+      function refresh(){
+        list.replaceChildren();
+        teams.forEach((name,i)=>{
+          const row=document.createElement("div"); row.style.cssText="display:flex;gap:10px;align-items:center;padding:5px";
+          const label=document.createElement("span"); label.textContent=name;
+          const del=document.createElement("button"); del.className="btn-ghost"; del.textContent="Remover";
+          del.onclick=()=>{if(confirm("Remover da lista? As identificações já salvas serão mantidas.")){teams.splice(i,1);saveState();refresh();onChange();}};
+          row.append(label,del); list.append(row);
+        });
+      }
+      function add(){const name=input.value.trim(); if(!name)return;
+        if(!teams.some(t=>t.replace(/\s+/g,"").toUpperCase()===name.replace(/\s+/g,"").toUpperCase())) teams.push(name);
+        input.value="";saveState();refresh();onChange();}
+      host.querySelector("#addTeam").onclick=add;
+      input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add();}}; refresh();
+    }
     function renderMedals(container) {
       const ev=currentEvent();
       container.innerHTML=`<h2>Quadro geral de medalhas</h2><p>Ouro: 100 • Prata: 60 • Bronze: 30 pontos. Soma de todas as modalidades do evento.</p>
         <button class="btn-amber" id="medalPdf">Salvar / Imprimir PDF</button>
         <div id="medalTableLive" style="overflow:auto;margin:12px 0">${medalTableHTML(ev)}</div>
-        <h3>Identificação por modalidade</h3><p>Coletivo: o nome da equipe é a série (6A, 6B etc.). Individual: selecione a série de cada atleta. A classificação usa o pódio de cada modalidade.</p>
-        <div id="medalSettings"></div>`;
+        <div id="teamRegistry"></div><h3>Identificação por modalidade</h3><p>Selecione a turma ou equipe de cada atleta ou equipe. A pontuação individual e coletiva é somada no mesmo total.</p><div id="medalSettings"></div>`;
       const settings=container.querySelector("#medalSettings");
-      ev.modalities.forEach(mod=>{
-        const cfg=mod.medalConfig || {type:"collective",series:{}};
-        const block=document.createElement("div");
-        block.style.cssText="border:1px solid var(--border);padding:12px;margin:10px 0;border-radius:10px";
-        block.innerHTML=`<b>${medalEsc(mod.name)}</b><label>Tipo</label><select class="medalType"><option value="collective">Coletivo</option><option value="individual">Individual</option></select><div class="medalSeries"></div>`;
-        const sel=block.querySelector("select"), fields=block.querySelector(".medalSeries");
-        sel.value=cfg.type;
-        function showFields(){
-          fields.replaceChildren();
-          if(sel.value!=="individual") return;
-          for(const name of (mod.participants || [])){
-            const label=document.createElement("label"); label.textContent=name+" — série";
-            const input=document.createElement("input"); input.type="text"; input.placeholder="Ex.: 6A"; input.value=(cfg.series && Object.prototype.hasOwnProperty.call(cfg.series,name)) ? cfg.series[name] : ""; input.dataset.name=name;
-            fields.append(label,input);
+      function updateTable(){container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev);}
+      function drawSettings(){
+        settings.replaceChildren();
+        ev.modalities.forEach(mod=>{
+          const cfg=mod.medalConfig || {type:"collective",series:{}};
+          const block=document.createElement("div"); block.style.cssText="border:1px solid var(--border);padding:12px;margin:10px 0;border-radius:10px";
+          block.innerHTML=`<b>${medalEsc(mod.name)}</b><label>Tipo</label><select class="medalType"><option value="collective">Coletivo</option><option value="individual">Individual</option></select><div class="medalSeries"></div>`;
+          const sel=block.querySelector("select"), fields=block.querySelector(".medalSeries"); sel.value=cfg.type;
+          function save(){mod.medalConfig=cfg;saveState();updateTable();}
+          function showFields(){
+            fields.replaceChildren();
+            for(const name of (mod.participants || [])){
+              const label=document.createElement("label"); label.textContent=name+(sel.value==="individual"?" — turma / série":" — turma / equipe");
+              const select=document.createElement("select");
+              const current=Object.prototype.hasOwnProperty.call(cfg.series||{},name) ? cfg.series[name] : (sel.value==="collective" ? name : "");
+              const options=[...new Set([...teamRegistry(ev),...(current?[current]:[])])];
+              select.add(new Option("Selecione a turma / equipe", "")); options.forEach(t=>select.add(new Option(t,t))); select.value=current;
+              select.onchange=()=>{if(!cfg.series)cfg.series={}; Object.defineProperty(cfg.series,name,{value:select.value,writable:true,enumerable:true,configurable:true});save();};
+              fields.append(label,select);
+            }
           }
-        }
-        function save(){
-          const series=Object.create(null);
-          if(cfg.series) Object.assign(series,cfg.series);
-          fields.querySelectorAll("input").forEach(i=>series[i.dataset.name]=i.value.trim());
-          mod.medalConfig={type:sel.value,series}; saveState();
-          container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev);
-        }
-        sel.addEventListener("change",()=>{showFields();save();});
-        fields.addEventListener("change",save); showFields(); settings.append(block);
-      });
+          sel.onchange=()=>{cfg.type=sel.value;save();showFields();}; showFields();settings.append(block);
+        });
+      }
+      registryEditor(ev,container.querySelector("#teamRegistry"),drawSettings); drawSettings();
       container.querySelector("#medalPdf").onclick=()=>{
         const area=document.getElementById("printArea");
         area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
-        area.querySelector("table").className="print-table";
-        window.print();
+        area.querySelector("table").className="print-table";window.print();
       };
     }
     function render() {
