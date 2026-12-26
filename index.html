@@ -3140,21 +3140,24 @@
         const cfg=mod.medalConfig || {};
         const map=cfg.series || {};
         for (const p of medalPodium(mod)) {
-          const series=cfg.type === "individual" ? (Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name].trim() : "") : p.name;
-          if (!series) continue;
-          const key=series.trim().toLocaleUpperCase("pt-BR");
-          if (!rows.has(key)) rows.set(key,{name:series.trim(),gold:0,silver:0,bronze:0,points:0});
-          const r=rows.get(key);
-          if(p.rank===1) {r.gold++;r.points+=100;}
-          if(p.rank===2) {r.silver++;r.points+=60;}
-          if(p.rank===3) {r.bronze++;r.points+=30;}
+          const individual=cfg.type === "individual";
+          const series=individual ? (Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : "") : p.name;
+          if (!series || !series.trim()) continue;
+          const key=series.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
+          if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,individual:0,collective:0,points:0});
+          const r=rows.get(key), pts=({1:100,2:60,3:30})[p.rank] || 0;
+          if(p.rank===1) r.gold++;
+          if(p.rank===2) r.silver++;
+          if(p.rank===3) r.bronze++;
+          if(individual) r.individual+=pts; else r.collective+=pts;
+          r.points+=pts;
         }
       }
       return [...rows.values()].sort((a,b)=>b.points-a.points || b.gold-a.gold || b.silver-a.silver || b.bronze-a.bronze || a.name.localeCompare(b.name,"pt-BR"));
     }
     function medalTableHTML(ev) {
       const rows=medalRows(ev);
-      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Pontos</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
+      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Pts. individual</th><th>Pts. coletivo</th><th>Total</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td>${r.individual}</td><td>${r.collective}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
     }
     function renderMedals(container) {
       const ev=currentEvent();
