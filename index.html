@@ -1382,6 +1382,20 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
+<style>
+@media print {
+  body.medal-print > :not(#printArea) { display: none !important; }
+  html:has(body.medal-print), body.medal-print { margin: 0 !important; padding: 0 !important; height: auto !important; min-height: 0 !important; }
+  body.medal-print #printArea { display: block !important; position: static !important; visibility: visible !important; width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  body.medal-print #printArea * { visibility: visible !important; }
+  body.medal-print #printArea h2 { font-size: 15pt; margin: 0 0 6pt; }
+  body.medal-print #printArea p { font-size: 9pt; margin: 4pt 0; }
+  body.medal-print #printArea table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+  body.medal-print #printArea th, body.medal-print #printArea td { border: 1px solid #333; padding: 4pt 5pt; color: #000; }
+  body.medal-print #printArea tr { break-inside: avoid; }
+  body.medal-print #printArea thead { display: table-header-group; }
+}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -3259,10 +3273,13 @@
       filter.onchange=updateTable; updateTable();
       container.querySelector("#medalPdf").onclick=()=>{
         const area=document.getElementById("printArea");
-        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}${medalDetailsHTML(ev)}${medalSummary(ev).pending.length ? "<p>Quadro parcial: há medalhas sem vínculo de turma ou equipe.</p>" : ""}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
-        area.querySelector("table").className="print-table";window.print();
+        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}${medalSummary(ev).pending.length ? "<p>Quadro parcial: há medalhas sem vínculo de turma ou equipe.</p>" : ""}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
+        area.querySelector("table").className="print-table";
+        document.body.classList.add("medal-print");
+        window.print();
       };
     }
+    window.addEventListener("afterprint", () => document.body.classList.remove("medal-print"));
     function render() {
       renderEventBar();
       renderModalityTabs();
