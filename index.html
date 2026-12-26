@@ -3144,8 +3144,7 @@
         const cfg=mod.medalConfig || {};
         const map=cfg.series || {};
         for (const p of medalPodium(mod)) {
-          const individual=cfg.type === "individual";
-          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (individual ? "" : p.name);
+          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (teamRegistry(ev).includes(p.name) ? p.name : "");
           if (!series || !series.trim()) continue;
           const key=series.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
           if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,individual:0,collective:0,points:0});
@@ -3153,7 +3152,6 @@
           if(p.rank===1) r.gold++;
           if(p.rank===2) r.silver++;
           if(p.rank===3) r.bronze++;
-          if(individual) r.individual+=pts; else r.collective+=pts;
           r.points+=pts;
         }
       }
@@ -3162,7 +3160,7 @@
     function medalTableHTML(ev, selected="") {
       const all=medalRows(ev);
       const rows=selected ? all.filter(r=>r.name===selected.replace(/\s+/g, "").toLocaleUpperCase("pt-BR")) : all;
-      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Pts. individual</th><th>Pts. coletivo</th><th>Total</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${all.indexOf(r)+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td>${r.individual}</td><td>${r.collective}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
+      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Total</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${all.indexOf(r)+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
     }
     function teamRegistry(ev) {
       if (!Array.isArray(ev.teamRegistry)) ev.teamRegistry=[];
@@ -3188,41 +3186,39 @@
       host.querySelector("#addTeam").onclick=add;
       input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add();}}; refresh();
     }
+    function renderMedalRegistration(container, mod) {
+      const ev=currentEvent();
+      const host=document.createElement("section");
+      host.innerHTML=`<details><summary>Cadastro de turmas e equipes para o quadro de medalhas</summary><div class="registry"></div></details><details><summary>Vincular participantes à turma ou equipe</summary><div class="links"></div></details>`;
+      container.append(host);
+      const fields=host.querySelector(".links");
+      function draw(){
+        fields.replaceChildren();
+        const cfg=mod.medalConfig || {type:"collective",series:{}};
+        for(const name of (mod.participants || [])){
+          const label=document.createElement("label"); label.textContent=name+" — turma / equipe";
+          const select=document.createElement("select");
+          const current=Object.prototype.hasOwnProperty.call(cfg.series||{},name) ? cfg.series[name] : (teamRegistry(ev).includes(name) ? name : "");
+          select.add(new Option("Selecione a turma / equipe", ""));
+          [...new Set([...teamRegistry(ev),...(current?[current]:[])])].forEach(t=>select.add(new Option(t,t)));
+          select.value=current;
+          select.onchange=()=>{if(!cfg.series)cfg.series={}; Object.defineProperty(cfg.series,name,{value:select.value,writable:true,enumerable:true,configurable:true}); mod.medalConfig=cfg;saveState();};
+          fields.append(label,select);
+        }
+      }
+      registryEditor(ev,host.querySelector(".registry"),draw); draw();
+    }
     function renderMedals(container) {
       const ev=currentEvent();
-      container.innerHTML=`<h2>Quadro geral de medalhas</h2><p>Ouro: 100 • Prata: 60 • Bronze: 30 pontos. Soma de todas as modalidades do evento.</p>
+      container.innerHTML=`<h2>Quadro geral de medalhas</h2><p>Ouro: 100 • Prata: 60 • Bronze: 30 pontos.</p>
         <button class="btn-amber" id="medalPdf">Salvar / Imprimir PDF</button>
-        <label for="medalFilter">Identificação da modalidade</label><select id="medalFilter"></select><div id="medalTableLive" style="overflow:auto;margin:12px 0">${medalTableHTML(ev)}</div>
-        <div id="teamRegistry"></div><h3>Identificação por modalidade</h3><p>Selecione a turma ou equipe de cada atleta ou equipe. A pontuação individual e coletiva é somada no mesmo total.</p><div id="medalSettings"></div>`;
-      const settings=container.querySelector("#medalSettings");
+        <label for="medalFilter">Turma ou equipe</label><select id="medalFilter"></select><div id="medalTableLive" style="overflow:auto;margin:12px 0"></div>`;
       const filter=container.querySelector("#medalFilter");
+      filter.add(new Option("Geral — todas as turmas e equipes", ""));
+      const names=medalRows(ev).map(r=>r.name);
+      names.forEach(t=>filter.add(new Option(t,t)));
       function updateTable(){container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev,filter.value);}
-      function updateFilter(){const old=filter.value; filter.replaceChildren(new Option("Geral", "")); teamRegistry(ev).forEach(t=>filter.add(new Option(t,t))); filter.value=teamRegistry(ev).includes(old)?old:""; updateTable();}
-      filter.onchange=updateTable;
-      function drawSettings(){
-        settings.replaceChildren();
-        ev.modalities.forEach(mod=>{
-          const cfg=mod.medalConfig || {type:"collective",series:{}};
-          const block=document.createElement("div"); block.style.cssText="border:1px solid var(--border);padding:12px;margin:10px 0;border-radius:10px";
-          block.innerHTML=`<b>${medalEsc(mod.name)}</b><div class="medalSeries"></div>`;
-          const fields=block.querySelector(".medalSeries");
-          function save(){mod.medalConfig=cfg;saveState();updateTable();}
-          function showFields(){
-            fields.replaceChildren();
-            for(const name of (mod.participants || [])){
-              const label=document.createElement("label"); label.textContent=name+" — turma / equipe";
-              const select=document.createElement("select");
-              const current=Object.prototype.hasOwnProperty.call(cfg.series||{},name) ? cfg.series[name] : (teamRegistry(ev).includes(name) ? name : "");
-              const options=[...new Set([...teamRegistry(ev),...(current?[current]:[])])];
-              select.add(new Option("Selecione a turma / equipe", "")); options.forEach(t=>select.add(new Option(t,t))); select.value=current;
-              select.onchange=()=>{if(!cfg.series)cfg.series={}; Object.defineProperty(cfg.series,name,{value:select.value,writable:true,enumerable:true,configurable:true});save();};
-              fields.append(label,select);
-            }
-          }
-          showFields();settings.append(block);
-        });
-      }
-      registryEditor(ev,container.querySelector("#teamRegistry"),()=>{updateFilter();drawSettings();}); updateFilter(); drawSettings();
+      filter.onchange=updateTable; updateTable();
       container.querySelector("#medalPdf").onclick=()=>{
         const area=document.getElementById("printArea");
         area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
@@ -3239,7 +3235,7 @@
       document.getElementById("printResultsBtn").style.display = mod.format === "league" ? "none" : "";
       if (state.activeView === "medals") renderMedals(container);
       else if (mod.format === "league" && state.activeView !== "config") leagueView(mod, container, state.activeView === "results");
-      else if (state.activeView === "config") renderConfigView(mod, container);
+      else if (state.activeView === "config") { renderConfigView(mod, container); renderMedalRegistration(container, mod); }
       else if (state.activeView === "bracket") renderBracketView(mod, container);
       else renderResultsView(mod, container);
     }
