@@ -2479,9 +2479,6 @@
         </div>
       `;
 
-      const registryBox=document.createElement("div");
-      registryBox.style.cssText="margin-top:16px;border:1px solid var(--border);padding:12px;border-radius:10px";
-      container.append(registryBox); registryEditor(currentEvent(),registryBox,()=>{});
       document.getElementById("competitionFormat").addEventListener("change", e => {
         mod.format = e.target.value;
         saveState();
@@ -3138,35 +3135,48 @@
       const d=mod.draw || {};
       return [{name:d.champion,rank:1},{name:d.runnerUp,rank:2},...((d.thirds||[]).map(name=>({name,rank:3})))].filter(x=>x.name);
     }
-    function medalRows(ev) {
-      const rows = new Map();
-      for (const name of teamRegistry(ev)) { const key=name.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR"); if(key) rows.set(key,{name:key,gold:0,silver:0,bronze:0,details:[],points:0}); }
-      for (const mod of ev.modalities) {
-        const cfg=mod.medalConfig || {};
-        const map=cfg.series || {};
+    const medalNorm = v => String(v ?? "").trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
+    function medalSummary(ev) {
+      const rows = new Map(), pending = [];
+      const registry = teamRegistry(ev);
+      const ensure = name => {
+        const key=medalNorm(name);
+        if (!rows.has(key)) rows.set(key,{name, gold:0,silver:0,bronze:0,details:[],points:0});
+        return rows.get(key);
+      };
+      registry.forEach(ensure);
+      // Percorre TODAS as modalidades do evento, não apenas a selecionada.
+      for (const mod of ev.modalities || []) {
+        const links=mod.medalConfig?.series || {};
         for (const p of medalPodium(mod)) {
-          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (teamRegistry(ev).find(t=>t.replace(/\s+/g, "").toLocaleUpperCase("pt-BR")===String(p.name).replace(/\s+/g, "").toLocaleUpperCase("pt-BR")) || "");
-          if (!series || !series.trim()) continue;
-          const key=series.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
-          if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,details:[],points:0});
-          const r=rows.get(key), pts=({1:100,2:60,3:30})[p.rank] || 0;
+          const participant=medalNorm(p.name);
+          const linkKey=Object.keys(links).find(k=>medalNorm(k)===participant);
+          const linked=linkKey !== undefined ? links[linkKey] : p.name;
+          const team=registry.find(t=>medalNorm(t)===medalNorm(linked));
+          if (!team) { pending.push({modality:mod.name,participant:p.name}); continue; }
+          const r=ensure(team), pts=({1:100,2:60,3:30})[p.rank] || 0;
           if(p.rank===1) r.gold++;
           if(p.rank===2) r.silver++;
           if(p.rank===3) r.bronze++;
           r.points+=pts;
-          r.details.push({modality:mod.name, participant:p.name, rank:p.rank, points:pts});
+          r.details.push({modality:mod.name,participant:p.name,rank:p.rank,points:pts});
         }
       }
-      return [...rows.values()].sort((a,b)=>b.points-a.points || b.gold-a.gold || b.silver-a.silver || b.bronze-a.bronze || a.name.localeCompare(b.name,"pt-BR"));
+      return {rows:[...rows.values()].sort((a,b)=>b.points-a.points || b.gold-a.gold || b.silver-a.silver || b.bronze-a.bronze || a.name.localeCompare(b.name,"pt-BR")),pending};
     }
+    function medalRows(ev) { return medalSummary(ev).rows; }
     function medalDetailsHTML(ev, selected="") {
-      const all=medalRows(ev), rows=selected ? all.filter(r=>r.name===selected) : all;
-      return `<h3>Pontuação por modalidade</h3>${rows.filter(r=>r.details.length).map(r=>`<details ${selected ? "open" : ""}><summary>${medalEsc(r.name)} — ${r.points} pontos</summary><ul>${r.details.map(d=>`<li>${medalEsc(d.modality)} — ${d.rank}º lugar: ${d.points} pontos (${medalEsc(d.participant)})</li>`).join("")}</ul></details>`).join("")}`;
+      const all=medalRows(ev), rows=selected ? all.filter(r=>medalNorm(r.name)===medalNorm(selected)) : all;
+      return `<h3>Somatório por modalidade</h3>${rows.filter(r=>r.details.length).map(r=>{
+        const byMod=new Map();
+        r.details.forEach(d=>{byMod.set(d.modality,(byMod.get(d.modality)||0)+d.points);});
+        return `<details ${selected ? "open" : ""}><summary>${medalEsc(r.name)} — ${r.points} pontos</summary><ul>${[...byMod].map(([m,pts])=>`<li>${medalEsc(m)}: <b>${pts} pontos</b></li>`).join("")}</ul></details>`;
+      }).join("")}`;
     }
     function medalTableHTML(ev, selected="") {
       const all=medalRows(ev);
-      const rows=selected ? all.filter(r=>r.name===selected.replace(/\s+/g, "").toLocaleUpperCase("pt-BR")) : all;
-      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Total</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${all.indexOf(r)+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
+      const rows=selected ? all.filter(r=>medalNorm(r.name)===medalNorm(selected)) : all;
+      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Turma / Equipe</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Total</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${all.indexOf(r)+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma turma ou equipe cadastrada.</p>"}`;
     }
     function teamRegistry(ev) {
       if (!Array.isArray(ev.teamRegistry)) ev.teamRegistry=[];
@@ -3241,11 +3251,15 @@
       filter.add(new Option("Geral — todas as turmas e equipes", ""));
       const names=medalRows(ev).map(r=>r.name);
       names.forEach(t=>filter.add(new Option(t,t)));
-      function updateTable(){container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev,filter.value)+medalDetailsHTML(ev,filter.value);}
+      function updateTable(){
+        const pending=medalSummary(ev).pending;
+        container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev,filter.value)+medalDetailsHTML(ev,filter.value)+
+          (pending.length ? `<p><b>Medalhas ainda não somadas:</b> vincule os participantes abaixo a uma turma ou equipe na configuração da respectiva modalidade.</p><ul>${pending.map(p=>`<li>${medalEsc(p.modality)} — ${medalEsc(p.participant)}</li>`).join("")}</ul>` : "");
+      }
       filter.onchange=updateTable; updateTable();
       container.querySelector("#medalPdf").onclick=()=>{
         const area=document.getElementById("printArea");
-        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
+        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}${medalDetailsHTML(ev)}${medalSummary(ev).pending.length ? "<p>Quadro parcial: há medalhas sem vínculo de turma ou equipe.</p>" : ""}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
         area.querySelector("table").className="print-table";window.print();
       };
     }
