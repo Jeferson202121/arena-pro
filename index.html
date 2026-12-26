@@ -3177,8 +3177,19 @@
           const row=document.createElement("div"); row.style.cssText="display:flex;gap:10px;align-items:center;padding:5px";
           const label=document.createElement("span"); label.textContent=name;
           const del=document.createElement("button"); del.className="btn-ghost"; del.textContent="Remover";
-          del.onclick=()=>{if(confirm("Remover da lista? As identificações já salvas serão mantidas.")){teams.splice(i,1);saveState();refresh();onChange();}};
-          row.append(label,del); list.append(row);
+          const edit=document.createElement("button"); edit.className="btn-ghost"; edit.textContent="Editar";
+          const authorized=()=>{const pin=prompt("Informe a senha para editar ou excluir:"); if(pin===null)return false; if(pin!=="26"){alert("Senha incorreta.");return false;} return true;};
+          edit.onclick=()=>{
+            if(!authorized())return;
+            const value=prompt("Novo nome da turma ou equipe:",name); if(value===null || !value.trim())return;
+            const next=value.trim(), norm=t=>t.replace(/\s+/g,"").toUpperCase();
+            if(teams.some((t,j)=>j!==i && norm(t)===norm(next))){alert("Esta turma ou equipe já está cadastrada.");return;}
+            teams[i]=next;
+            for(const mod of ev.modalities){const series=mod.medalConfig && mod.medalConfig.series; if(series)for(const key of Object.keys(series))if(norm(series[key]||"")===norm(name))series[key]=next;}
+            saveState();refresh();onChange();
+          };
+          del.onclick=()=>{if(!authorized())return;if(confirm("Remover da lista? As identificações já salvas serão mantidas.")){teams.splice(i,1);saveState();refresh();onChange();}};
+          row.append(label,edit,del); list.append(row);
         });
       }
       function add(){const name=input.value.trim(); if(!name)return;
