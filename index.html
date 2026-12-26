@@ -2334,6 +2334,39 @@
       });
     }
 
+
+    // Documento de impressão isolado: não herda a interface nem elementos fixos.
+    function printDocument(content) {
+      const old = document.getElementById("arenaPrintFrame");
+      if (old) old.remove();
+      const frame = document.createElement("iframe");
+      frame.id = "arenaPrintFrame";
+      frame.setAttribute("title", "Documento para impressão");
+      frame.style.cssText = "position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;";
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument;
+      doc.open();
+      doc.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+        <title>Arena Pro - Resultado</title><style>
+        @page { size: A4 portrait; margin: 12mm; }
+        * { box-sizing: border-box; }
+        html,body { margin:0; padding:0; height:auto; overflow:visible; color:#000; background:#fff; }
+        body { font: 11pt Arial, sans-serif; }
+        h2 { font-size:16pt; margin:0 0 8pt; }
+        p { margin:6pt 0; }
+        table { width:100%; border-collapse:collapse; margin:8pt 0; }
+        th,td { border:1px solid #444; padding:5pt; text-align:left; overflow-wrap:anywhere; }
+        tr { break-inside:avoid; }
+        .print-fit { width:100%; transform:none; }
+        </style></head><body>${content}</body></html>`);
+      doc.close();
+      const win = frame.contentWindow;
+      const run = () => { win.focus(); win.print(); };
+      if (doc.readyState === "complete") setTimeout(run, 100);
+      else frame.onload = run;
+      // Mantém o documento disponível até a próxima impressão (inclusive em celulares).
+    }
+
     function printA4(mode) {
       const ev = currentEvent();
       const mod = currentModality();
@@ -2385,15 +2418,7 @@
         html += `<tr><td>${r.keyBadge}</td><td>${r.round}</td><td>${m.a}</td><td>${m.b}</td><td>${scoreText}</td><td>${winText}</td></tr>`;
       });
       html += `</tbody></table></div>`;
-      printArea.innerHTML = html;
-
-      const fitEl = printArea.querySelector(".print-fit");
-      if (fitEl.scrollHeight > 1040) {
-        const scale = Math.max(0.55, 1040 / fitEl.scrollHeight);
-        fitEl.style.transform = `scale(${scale.toFixed(2)})`;
-        fitEl.style.width = `${(100 / scale).toFixed(1)}%`;
-      }
-      window.print();
+      printDocument(html);
     }
 
     function renderEventBar() {
@@ -3258,9 +3283,9 @@
       }
       filter.onchange=updateTable; updateTable();
       container.querySelector("#medalPdf").onclick=()=>{
-        const area=document.getElementById("printArea");
-        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}${medalDetailsHTML(ev)}${medalSummary(ev).pending.length ? "<p>Quadro parcial: há medalhas sem vínculo de turma ou equipe.</p>" : ""}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
-        area.querySelector("table").className="print-table";window.print();
+        const pending=medalSummary(ev).pending;
+        const html=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}${pending.length ? "<p>Quadro parcial: há medalhas sem vínculo de turma ou equipe.</p>" : ""}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
+        printDocument(html);
       };
     }
     function render() {
