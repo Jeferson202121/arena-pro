@@ -1300,7 +1300,9 @@
     .fullscreen-scoreboard .fs-metric span { font-size: clamp(0.58rem, 1.5vw, 0.85rem); }
     .fullscreen-scoreboard .fs-metric strong { font-size: clamp(1.3rem, 5vw, 4.4rem); }
     .fullscreen-scoreboard .fs-controls { gap: 5px; }
-    .fullscreen-scoreboard .fs-controls button { min-width: 0; padding: 8px 5px; font-size: clamp(0.72rem, 1.5vw, 0.9rem); white-space: normal; }
+    .fullscreen-scoreboard .fs-controls button { min-width: 0; padding: 8px 5px; font-size: clamp(0.72rem, 1.5vw, 0.9rem); white-space: normal; touch-action: manipulation; cursor: pointer; }
+    .fullscreen-scoreboard .fs-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fullscreen-scoreboard .fs-controls button:disabled { opacity: .55; cursor: default; }
     @media (max-width: 600px) {
       .fullscreen-scoreboard { padding: 8px; }
       .fullscreen-scoreboard .fs-sides { margin: 10px 0; }
@@ -1898,8 +1900,20 @@
     }
 
     // --- PLACAR & CORREÇÃO (SENHA 26) ---
+    function ensureScoreData(match) {
+      if (!match.score || typeof match.score !== "object") match.score = {};
+      for (const side of ["a", "b"]) {
+        if (!match.score[side] || typeof match.score[side] !== "object") match.score[side] = {};
+        for (const key of ["points", "advantages", "penalties"]) {
+          const n = Number(match.score[side][key]);
+          match.score[side][key] = Number.isFinite(n) && n >= 0 ? n : 0;
+        }
+      }
+      if (!Array.isArray(match.history)) match.history = [];
+    }
     function recordScoreAction(match, side, category, step, preset) {
       if (match.winner) return;
+      ensureScoreData(match);
       match.score[side][category] += step;
       match.history.push({
         id: newId(),
@@ -2192,6 +2206,7 @@
     }
 
     function renderFullscreenSides(modality, match) {
+      ensureScoreData(match);
       const preset = MODALITY_PRESETS[modality.preset];
       renderChronometersBoard(modality, match);
       const sidesEl = document.getElementById("fsSides");
@@ -2207,7 +2222,7 @@
         preset.metrics.forEach(m => {
           const card = document.createElement("div");
           card.className = "fs-metric";
-          card.innerHTML = `<span>${m.label}</span><strong>${match.score[side][m.key]}</strong>`;
+          card.innerHTML = `<span>${m.label}</span><strong data-score-key="${m.key}">${match.score[side][m.key]}</strong>`;
           metrics.appendChild(card);
         });
         box.appendChild(metrics);
@@ -2221,8 +2236,12 @@
             addBtn.textContent = `+${step} ${m.label}`;
             addBtn.disabled = Boolean(match.winner);
             addBtn.addEventListener("click", () => {
+              if (match.winner) return;
               recordScoreAction(match, side, m.key, step, preset);
-              renderFullscreenSides(modality, match);
+              const value = metrics.querySelector(`[data-score-key="${m.key}"]`);
+              if (value) value.textContent = match.score[side][m.key];
+              const sideLog = match.history.filter(h => h.side === side).slice(-4).reverse();
+              log.textContent = `Últimos: ${sideLog.map(x => x.label).join(" | ")}`;
             });
             controls.appendChild(addBtn);
           });
@@ -2240,6 +2259,7 @@
     }
 
     function autoScoreWinner(match, preset) {
+      ensureScoreData(match);
       const a = match.score.a, b = match.score.b;
       if (preset.dqPenalties) {
         if (a.penalties >= preset.dqPenalties && b.penalties < preset.dqPenalties) return "b";
@@ -2252,7 +2272,7 @@
     }
 
     async function finishActiveMatch() {
-      if (!activeMatchRef) return;
+      if (!activeMatchRef || activeMatchRef.match.winner) return;
       const { eventId, modalityId, keyName, match } = activeMatchRef;
       const ev = state.events.find(e => e.id === eventId);
       const modality = ev.modalities.find(m => m.id === modalityId);
@@ -2303,7 +2323,13 @@
       if (modality.draw.grandFinal) {
         rows.push({ keyName: "grandFinal", keyBadge: "Final", round: "Decisão", match: modality.draw.grandFinal });
       }
-      return rows;
+      // Cada confronto deve aparecer uma única vez, inclusive nas disputas BYE.
+      const seen = new Set();
+      return rows.filter(({ match }) => {
+        if (seen.has(match.id)) return false;
+        seen.add(match.id);
+        return true;
+      });
     }
 
     function printA4(mode) {
@@ -2311,7 +2337,7 @@
       const mod = currentModality();
       const preset = MODALITY_PRESETS[mod.preset];
       const printArea = document.getElementById("printArea");
-      const rows = collectBracketRows(mod);
+      const rows = collectBracketRows(mod).filter(r => mode !== "results" || r.match.winner);
 
       const d = mod.draw || {};
       const thirdsLabel = (d.thirds && d.thirds.length) ? d.thirds.join(" e ") : "A definir";
@@ -2998,7 +3024,7 @@
     }
 
     function renderResultsView(mod, container) {
-      const rows = collectBracketRows(mod);
+      const rows = collectBracketRows(mod).filter(r => r.match.winner);
       if (!rows.length) {
         container.innerHTML = `<p style="color:var(--muted);">Sem resultados registrados ainda.</p>`;
         return;
