@@ -1414,6 +1414,7 @@
         <button class="sub-tab active" data-view="config">1. Configuração & Atletas</button>
         <button class="sub-tab" data-view="bracket">2. Chaveamento (Tabela)</button>
         <button class="sub-tab" data-view="results">3. Resultados</button>
+        <button class="sub-tab" data-view="medals">4. Quadro geral de medalhas</button>
       </div>
       <div class="sub-tabs-right">
 
@@ -3117,6 +3118,85 @@
       });
     }
 
+
+    // Quadro geral: leitura dos pódios de todas as modalidades do evento.
+    const medalEsc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    function medalPodium(mod) {
+      if (mod.format === "league") {
+        const l = mod.league;
+        if (!l || !l.matches.every(m=>m.scoreA != null && m.scoreB != null)) return [];
+        const t = leagueTable(mod);
+        // Não atribuir medalha automaticamente se houver empate nos critérios.
+        const equal = (a,b)=>a && b && a.pts===b.pts && a.saldo===b.saldo && a.feitos===b.feitos;
+        let rank=0;
+        return t.map((v,i)=>{if(!i || !equal(v,t[i-1])) rank=i+1; return {name:v.name, rank};}).filter(v=>v.rank<=3);
+      }
+      const d=mod.draw || {};
+      return [{name:d.champion,rank:1},{name:d.runnerUp,rank:2},...((d.thirds||[]).map(name=>({name,rank:3})))].filter(x=>x.name);
+    }
+    function medalRows(ev) {
+      const rows = new Map();
+      for (const mod of ev.modalities) {
+        const cfg=mod.medalConfig || {};
+        const map=cfg.series || {};
+        for (const p of medalPodium(mod)) {
+          const series=cfg.type === "individual" ? (Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name].trim() : "") : p.name;
+          if (!series) continue;
+          const key=series.trim().toLocaleUpperCase("pt-BR");
+          if (!rows.has(key)) rows.set(key,{name:series.trim(),gold:0,silver:0,bronze:0,points:0});
+          const r=rows.get(key);
+          if(p.rank===1) {r.gold++;r.points+=100;}
+          if(p.rank===2) {r.silver++;r.points+=60;}
+          if(p.rank===3) {r.bronze++;r.points+=30;}
+        }
+      }
+      return [...rows.values()].sort((a,b)=>b.points-a.points || b.gold-a.gold || b.silver-a.silver || b.bronze-a.bronze || a.name.localeCompare(b.name,"pt-BR"));
+    }
+    function medalTableHTML(ev) {
+      const rows=medalRows(ev);
+      return `<table class="bracket-table" style="width:100%"><thead><tr><th>Pos.</th><th>Série / Turma</th><th>Ouro</th><th>Prata</th><th>Bronze</th><th>Pontos</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}º</td><td>${medalEsc(r.name)}</td><td>${r.gold}</td><td>${r.silver}</td><td>${r.bronze}</td><td><b>${r.points}</b></td></tr>`).join("")}</tbody></table>${rows.length ? "" : "<p>Nenhuma medalha contabilizada ainda.</p>"}`;
+    }
+    function renderMedals(container) {
+      const ev=currentEvent();
+      container.innerHTML=`<h2>Quadro geral de medalhas</h2><p>Ouro: 100 • Prata: 60 • Bronze: 30 pontos. Soma de todas as modalidades do evento.</p>
+        <button class="btn-amber" id="medalPdf">Salvar / Imprimir PDF</button>
+        <div id="medalTableLive" style="overflow:auto;margin:12px 0">${medalTableHTML(ev)}</div>
+        <h3>Identificação por modalidade</h3><p>Coletivo: o nome da equipe é a série (6A, 6B etc.). Individual: selecione a série de cada atleta. A classificação usa o pódio de cada modalidade.</p>
+        <div id="medalSettings"></div>`;
+      const settings=container.querySelector("#medalSettings");
+      ev.modalities.forEach(mod=>{
+        const cfg=mod.medalConfig || {type:"collective",series:{}};
+        const block=document.createElement("div");
+        block.style.cssText="border:1px solid var(--border);padding:12px;margin:10px 0;border-radius:10px";
+        block.innerHTML=`<b>${medalEsc(mod.name)}</b><label>Tipo</label><select class="medalType"><option value="collective">Coletivo</option><option value="individual">Individual</option></select><div class="medalSeries"></div>`;
+        const sel=block.querySelector("select"), fields=block.querySelector(".medalSeries");
+        sel.value=cfg.type;
+        function showFields(){
+          fields.replaceChildren();
+          if(sel.value!=="individual") return;
+          for(const name of (mod.participants || [])){
+            const label=document.createElement("label"); label.textContent=name+" — série";
+            const input=document.createElement("input"); input.type="text"; input.placeholder="Ex.: 6A"; input.value=(cfg.series && Object.prototype.hasOwnProperty.call(cfg.series,name)) ? cfg.series[name] : ""; input.dataset.name=name;
+            fields.append(label,input);
+          }
+        }
+        function save(){
+          const series=Object.create(null);
+          if(cfg.series) Object.assign(series,cfg.series);
+          fields.querySelectorAll("input").forEach(i=>series[i.dataset.name]=i.value.trim());
+          mod.medalConfig={type:sel.value,series}; saveState();
+          container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev);
+        }
+        sel.addEventListener("change",()=>{showFields();save();});
+        fields.addEventListener("change",save); showFields(); settings.append(block);
+      });
+      container.querySelector("#medalPdf").onclick=()=>{
+        const area=document.getElementById("printArea");
+        area.innerHTML=`<h2>${medalEsc(ev.name)} — Quadro geral de medalhas</h2><p>Ouro: 100 pontos | Prata: 60 pontos | Bronze: 30 pontos</p>${medalTableHTML(ev)}<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
+        area.querySelector("table").className="print-table";
+        window.print();
+      };
+    }
     function render() {
       renderEventBar();
       renderModalityTabs();
@@ -3125,7 +3205,8 @@
       const container = document.getElementById("viewContainer");
       container.replaceChildren();
       document.getElementById("printResultsBtn").style.display = mod.format === "league" ? "none" : "";
-      if (mod.format === "league" && state.activeView !== "config") leagueView(mod, container, state.activeView === "results");
+      if (state.activeView === "medals") renderMedals(container);
+      else if (mod.format === "league" && state.activeView !== "config") leagueView(mod, container, state.activeView === "results");
       else if (state.activeView === "config") renderConfigView(mod, container);
       else if (state.activeView === "bracket") renderBracketView(mod, container);
       else renderResultsView(mod, container);
