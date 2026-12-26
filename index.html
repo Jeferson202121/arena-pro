@@ -1415,6 +1415,7 @@
         <button class="sub-tab" data-view="bracket">2. Chaveamento (Tabela)</button>
         <button class="sub-tab" data-view="results">3. Resultados</button>
         <button class="sub-tab" data-view="medals">4. Quadro geral de medalhas</button>
+        <button class="sub-tab" data-view="teams">5. Cadastrar turmas / equipes</button>
       </div>
       <div class="sub-tabs-right">
 
@@ -3189,7 +3190,7 @@
     function renderMedalRegistration(container, mod) {
       const ev=currentEvent();
       const host=document.createElement("section");
-      host.innerHTML=`<details><summary>Cadastro de turmas e equipes para o quadro de medalhas</summary><div class="registry"></div></details><details><summary>Vincular participantes à turma ou equipe</summary><div class="links"></div></details>`;
+      host.innerHTML=`<details><summary>Vincular participantes à turma ou equipe</summary><div class="links"></div></details>`;
       container.append(host);
       const fields=host.querySelector(".links");
       function draw(){
@@ -3206,7 +3207,7 @@
           fields.append(label,select);
         }
       }
-      registryEditor(ev,host.querySelector(".registry"),draw); draw();
+      draw();
     }
     function renderMedals(container) {
       const ev=currentEvent();
@@ -3233,7 +3234,10 @@
       const container = document.getElementById("viewContainer");
       container.replaceChildren();
       document.getElementById("printResultsBtn").style.display = mod.format === "league" ? "none" : "";
-      if (state.activeView === "medals") renderMedals(container);
+      if (state.activeView === "teams") {
+        container.innerHTML=`<h2>Cadastro de turmas e equipes</h2><p>Cadastre cada turma ou equipe uma única vez neste evento. Depois vincule os participantes na configuração da modalidade.</p>`;
+        const host=document.createElement("div"); container.append(host); registryEditor(currentEvent(),host,()=>{});
+      } else if (state.activeView === "medals") renderMedals(container);
       else if (mod.format === "league" && state.activeView !== "config") leagueView(mod, container, state.activeView === "results");
       else if (state.activeView === "config") { renderConfigView(mod, container); renderMedalRegistration(container, mod); }
       else if (state.activeView === "bracket") renderBracketView(mod, container);
