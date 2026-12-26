@@ -3206,23 +3206,30 @@
     function renderMedalRegistration(container, mod) {
       const ev=currentEvent();
       const host=document.createElement("section");
-      host.innerHTML=`<details><summary>Vincular participantes à turma ou equipe</summary><div class="links"></div></details>`;
+      host.innerHTML=`<h3>Turma ou equipe de cada participante</h3><p>Após digitar os nomes, selecione a turma ou equipe cadastrada ao lado de cada um. A pontuação será somada por essa identificação.</p><div class="links"></div>`;
       container.append(host);
-      const fields=host.querySelector(".links");
+      const fields=host.querySelector(".links"), ta=container.querySelector("#modParticipantsInput");
       function draw(){
         fields.replaceChildren();
-        const cfg=mod.medalConfig || {type:"collective",series:{}};
-        for(const name of (mod.participants || [])){
-          const label=document.createElement("label"); label.textContent=name+" — turma / equipe";
-          const select=document.createElement("select");
-          const current=Object.prototype.hasOwnProperty.call(cfg.series||{},name) ? cfg.series[name] : (teamRegistry(ev).includes(name) ? name : "");
+        const cfg=mod.medalConfig || (mod.medalConfig={series:{}});
+        if(!cfg.series) cfg.series={};
+        const teams=teamRegistry(ev);
+        if(!teams.length){fields.textContent="Cadastre as turmas ou equipes na aba 5 antes de vincular os participantes.";return;}
+        const names=ta ? parseNames(ta.value) : (mod.participants||[]);
+        names.forEach(name=>{
+          const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0";
+          const label=document.createElement("label"); label.textContent=name+" — turma ou equipe";
+          const select=document.createElement("select"); select.setAttribute("aria-label","Turma ou equipe de "+name);
           select.add(new Option("Selecione a turma / equipe", ""));
-          [...new Set([...teamRegistry(ev),...(current?[current]:[])])].forEach(t=>select.add(new Option(t,t)));
-          select.value=current;
-          select.onchange=()=>{if(!cfg.series)cfg.series={}; Object.defineProperty(cfg.series,name,{value:select.value,writable:true,enumerable:true,configurable:true}); mod.medalConfig=cfg;saveState();};
-          fields.append(label,select);
-        }
+          teams.forEach(t=>select.add(new Option(t,t)));
+          const norm=t=>String(t||"").replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
+          const saved=Object.prototype.hasOwnProperty.call(cfg.series,name) ? cfg.series[name] : name;
+          select.value=teams.find(t=>norm(t)===norm(saved))||"";
+          select.onchange=()=>{Object.defineProperty(cfg.series,name,{value:select.value,writable:true,enumerable:true,configurable:true});saveState();};
+          row.append(label,select); fields.append(row);
+        });
       }
+      if(ta) {ta.addEventListener("input",draw); ta.addEventListener("keydown",e=>{if(e.key==="Enter") setTimeout(draw,0);});}
       draw();
     }
     function renderMedals(container) {
