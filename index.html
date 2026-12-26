@@ -778,7 +778,7 @@
     #printArea { display: none; }
 
     @media (max-width: 860px) {
-      .grid-2, .fs-sides { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
     }
 
     @media print {
@@ -1290,6 +1290,25 @@
       .wc-rounds { overflow-x: auto !important; }
       .wc-finals-bar { grid-template-columns: 1fr !important; }
     }
+
+    /* Placar A x B: sempre lado a lado, inclusive em celulares. */
+    .fullscreen-scoreboard .fs-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 2vw, 20px); }
+    .fullscreen-scoreboard .fs-side { min-width: 0; padding: clamp(8px, 2vw, 22px); overflow-wrap: anywhere; }
+    .fullscreen-scoreboard .fs-name { font-size: clamp(0.9rem, 3vw, 2.5rem); }
+    .fullscreen-scoreboard .fs-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(3px, 1vw, 12px); }
+    .fullscreen-scoreboard .fs-metric { min-width: 0; padding: clamp(4px, 1vw, 14px); }
+    .fullscreen-scoreboard .fs-metric span { font-size: clamp(0.58rem, 1.5vw, 0.85rem); }
+    .fullscreen-scoreboard .fs-metric strong { font-size: clamp(1.3rem, 5vw, 4.4rem); }
+    .fullscreen-scoreboard .fs-controls { gap: 5px; }
+    .fullscreen-scoreboard .fs-controls button { min-width: 0; padding: 8px 5px; font-size: clamp(0.72rem, 1.5vw, 0.9rem); white-space: normal; }
+    @media (max-width: 600px) {
+      .fullscreen-scoreboard { padding: 8px; }
+      .fullscreen-scoreboard .fs-sides { margin: 10px 0; }
+      .fullscreen-scoreboard .fs-log { padding: 5px; font-size: 0.7rem; }
+      .fullscreen-scoreboard .fs-footer select { min-width: 0 !important; max-width: 100%; }
+      .fullscreen-scoreboard .fs-footer > div { min-width: 0; max-width: 100%; }
+    }
+
 </style>
   <style id="arena-responsive-layout">
     /* Ajuste responsivo: celular, tablet, notebook e desktop */
@@ -1367,7 +1386,7 @@
     <header>
       <div>
         <h1>ARENA PRO — Chaveamento & Placar Multi-Modalidade</h1>
-        <p>Pontos separados CBJJ, chaveamento eliminatório no estilo Copa do Mundo, pódio (1º/2º/3º) e impressão A4.</p>
+        <p>Pontos separados CBJJ, chaveamento eliminatório no estilo Copa do Mundo, pódio (1º/2º/3º) e pontos corridos.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-success" id="installPwaBtn" style="display:none;">📲 Instalar App</button>
@@ -1395,7 +1414,7 @@
         <button class="sub-tab" data-view="results">3. Resultados</button>
       </div>
       <div class="sub-tabs-right">
-        <button class="btn-ghost" id="printBracketBtn">🖨️ Salvar / Imprimir Chave (A4)</button>
+
         <button class="btn-amber" id="printResultsBtn">📄 Salvar / Imprimir Resultado (A4)</button>
       </div>
     </div>
@@ -2388,6 +2407,13 @@
             <input id="modNameInput" value="${mod.name.replace(/"/g, "&quot;")}" />
             <div class="config-grid">
               <div>
+                <label>Formato da competição</label>
+                <select id="competitionFormat">
+                  <option value="knockout" ${mod.format !== "league" ? "selected" : ""}>Mata-mata (chaveamento)</option>
+                  <option value="league" ${mod.format === "league" ? "selected" : ""}>Pontos corridos (todos contra todos)</option>
+                </select>
+              </div>
+              <div>
                 <label>Tipo de Placar</label>
                 <select id="modPresetSelect">
                   ${Object.entries(MODALITY_PRESETS).map(([k, v]) => `<option value="${k}" ${mod.preset === k ? "selected" : ""}>${v.label}</option>`).join("")}
@@ -2424,6 +2450,16 @@
           </div>
         </div>
       `;
+
+      document.getElementById("competitionFormat").addEventListener("change", e => {
+        mod.format = e.target.value;
+        saveState();
+        drawBtnUpdateFormat();
+      });
+      function drawBtnUpdateFormat() {
+        const btn = document.getElementById("drawBtn");
+        btn.textContent = mod.format === "league" ? (mod.league ? "🔒 Gerar pontos corridos novamente" : "Gerar pontos corridos") : (mod.draw ? "🔒 Resortear Chaveamento" : "⚡ Sortear Chaveamento & Ir para Tabela");
+      }
 
       document.getElementById("thirdPlaceSelect").addEventListener("change", e => {
         mod.thirdPlaceMode = e.target.value;
@@ -2579,6 +2615,19 @@
         const names = parseNames(ta.value);
         if (names.length < 1) return;
         const mixed = shuffle(names);
+        if (mod.format === "league") {
+          const matches = [];
+          for (let i = 0; i < mixed.length; i++) {
+            for (let j = i + 1; j < mixed.length; j++) {
+              matches.push({a: i, b: j, scoreA: null, scoreB: null});
+            }
+          }
+          mod.league = {names: mixed, matches};
+          mod.draw = null;
+          state.activeView = "bracket";
+          saveState(); render(); return;
+        }
+        mod.league = null;
         const half = Math.ceil(mixed.length / 2);
         const sec = mod.durationMinutes * 60;
         // Categoria com 2 inscritos: ambos recebem BYE nas chaves e avançam
@@ -2661,14 +2710,15 @@
         render();
       }
 
-      if (mod.draw) {
+      if (mod.draw || mod.league) {
         drawBtn.textContent = "🔒 Resortear Chaveamento";
       }
 
+      drawBtnUpdateFormat();
       drawBtn.addEventListener("click", () => {
         const names = parseNames(ta.value);
         if (names.length < 1) return;
-        if (mod.draw) {
+        if (mod.draw || mod.league) {
           requireActionPassword("Resortear Modalidade Já Sorteada", executeDraw);
           return;
         }
@@ -2988,6 +3038,59 @@
       `;
     }
 
+    function leagueTable(mod) {
+      const league = mod.league;
+      if (!league) return [];
+      const table = league.names.map((name, i) => ({name, i, pts:0, J:0, V:0, E:0, D:0, saldo:0, feitos:0}));
+      league.matches.forEach(m => {
+        if (m.scoreA === null || m.scoreB === null) return;
+        const a = table[m.a], b = table[m.b];
+        a.J++; b.J++;
+        a.feitos += m.scoreA; b.feitos += m.scoreB;
+        a.saldo += m.scoreA - m.scoreB; b.saldo += m.scoreB - m.scoreA;
+        if (m.scoreA > m.scoreB) { a.V++; a.pts += 3; b.D++; }
+        else if (m.scoreB > m.scoreA) { b.V++; b.pts += 3; a.D++; }
+        else { a.E++; b.E++; a.pts++; b.pts++; }
+      });
+      return table.sort((a,b) => b.pts-a.pts || b.saldo-a.saldo || b.feitos-a.feitos || a.name.localeCompare(b.name,"pt-BR"));
+    }
+    function leagueView(mod, container, resultsOnly = false) {
+      const league = mod.league;
+      if (!league) {
+        container.textContent = "Vá em Configuração & Atletas e gere os pontos corridos.";
+        return;
+      }
+      const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const table = leagueTable(mod);
+      const complete = league.matches.every(m => m.scoreA !== null && m.scoreB !== null);
+      const tied = (a,b) => a && b && a.pts === b.pts && a.saldo === b.saldo && a.feitos === b.feitos;
+      let rank = 0;
+      container.innerHTML = `<h2>Pontos corridos — Classificação</h2>
+        <p>Todos contra todos, em turno único. Vitória: 3 pontos; empate: 1; derrota: 0. Desempate: saldo e pontos/gols feitos.</p>
+        <div style="overflow:auto"><table class="bracket-table"><thead><tr><th>Pos.</th><th>Participante</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Saldo</th><th>Feitos</th></tr></thead>
+        <tbody>${table.map((t,i) => { if (!i || !tied(t,table[i-1])) rank=i+1; return `<tr><td>${rank}º</td><td>${esc(t.name)}</td><td><b>${t.pts}</b></td><td>${t.J}</td><td>${t.V}</td><td>${t.E}</td><td>${t.D}</td><td>${t.saldo}</td><td>${t.feitos}</td></tr>`; }).join("")}</tbody></table></div>
+        <p>${complete ? "Todos os confrontos registrados." : "Classificação parcial."} Empates nos critérios permanecem na mesma posição.</p>
+        ${!resultsOnly ? `<h3>Confrontos</h3><p>Informe os pontos ou gols de cada lado e salve o resultado.</p>
+        <div id="leagueMatches">${league.matches.map((m,i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-bottom:1px solid var(--border)">
+        <span>${i+1}. ${esc(league.names[m.a])} × ${esc(league.names[m.b])}</span>
+        <input aria-label="Placar A" type="number" min="0" step="1" style="width:70px" data-la="${i}" value="${m.scoreA ?? ""}">
+        <span>×</span><input aria-label="Placar B" type="number" min="0" step="1" style="width:70px" data-lb="${i}" value="${m.scoreB ?? ""}">
+        <button class="btn-success" data-lsave="${i}">Salvar</button>
+        <button class="btn-ghost" data-lclear="${i}">Limpar</button></div>`).join("")}</div>` : ""}`;
+      if (complete && table.length === 1) container.innerHTML += `<p>Campeão automático: ${esc(table[0].name)}</p>`;
+      if (complete && table.length > 1 && !tied(table[0],table[1])) container.innerHTML += `<p>Campeão: ${esc(table[0].name)}</p>`;
+      container.querySelectorAll("[data-lsave]").forEach(btn => btn.onclick = () => {
+        const i = Number(btn.dataset.lsave);
+        const a = container.querySelector(`[data-la="${i}"]`).value;
+        const b = container.querySelector(`[data-lb="${i}"]`).value;
+        if (a === "" || b === "" || !Number.isInteger(Number(a)) || !Number.isInteger(Number(b)) || Number(a)<0 || Number(b)<0) { alert("Informe dois placares inteiros não negativos."); return; }
+        league.matches[i].scoreA=Number(a); league.matches[i].scoreB=Number(b); saveState(); render();
+      });
+      container.querySelectorAll("[data-lclear]").forEach(btn => btn.onclick = () => {
+        const m=league.matches[Number(btn.dataset.lclear)]; m.scoreA=null; m.scoreB=null; saveState(); render();
+      });
+    }
+
     function render() {
       renderEventBar();
       renderModalityTabs();
@@ -2995,7 +3098,9 @@
       const mod = currentModality();
       const container = document.getElementById("viewContainer");
       container.replaceChildren();
-      if (state.activeView === "config") renderConfigView(mod, container);
+      document.getElementById("printResultsBtn").style.display = mod.format === "league" ? "none" : "";
+      if (mod.format === "league" && state.activeView !== "config") leagueView(mod, container, state.activeView === "results");
+      else if (state.activeView === "config") renderConfigView(mod, container);
       else if (state.activeView === "bracket") renderBracketView(mod, container);
       else renderResultsView(mod, container);
     }
@@ -3098,7 +3203,7 @@
     document.getElementById("fsFinishBtn").addEventListener("click", finishActiveMatch);
     document.getElementById("fsExitBtn").addEventListener("click", closeFullscreenMatch);
 
-    document.getElementById("printBracketBtn").addEventListener("click", () => printA4("bracket"));
+
     document.getElementById("printResultsBtn").addEventListener("click", () => printA4("results"));
 
     render();
