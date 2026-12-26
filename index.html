@@ -3140,23 +3140,28 @@
     }
     function medalRows(ev) {
       const rows = new Map();
-      for (const name of teamRegistry(ev)) { const key=name.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR"); if(key) rows.set(key,{name:key,gold:0,silver:0,bronze:0,individual:0,collective:0,points:0}); }
+      for (const name of teamRegistry(ev)) { const key=name.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR"); if(key) rows.set(key,{name:key,gold:0,silver:0,bronze:0,details:[],points:0}); }
       for (const mod of ev.modalities) {
         const cfg=mod.medalConfig || {};
         const map=cfg.series || {};
         for (const p of medalPodium(mod)) {
-          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (teamRegistry(ev).includes(p.name) ? p.name : "");
+          const series=Object.prototype.hasOwnProperty.call(map,p.name) ? map[p.name] : (teamRegistry(ev).find(t=>t.replace(/\s+/g, "").toLocaleUpperCase("pt-BR")===String(p.name).replace(/\s+/g, "").toLocaleUpperCase("pt-BR")) || "");
           if (!series || !series.trim()) continue;
           const key=series.trim().replace(/\s+/g, "").toLocaleUpperCase("pt-BR");
-          if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,individual:0,collective:0,points:0});
+          if (!rows.has(key)) rows.set(key,{name:key,gold:0,silver:0,bronze:0,details:[],points:0});
           const r=rows.get(key), pts=({1:100,2:60,3:30})[p.rank] || 0;
           if(p.rank===1) r.gold++;
           if(p.rank===2) r.silver++;
           if(p.rank===3) r.bronze++;
           r.points+=pts;
+          r.details.push({modality:mod.name, participant:p.name, rank:p.rank, points:pts});
         }
       }
       return [...rows.values()].sort((a,b)=>b.points-a.points || b.gold-a.gold || b.silver-a.silver || b.bronze-a.bronze || a.name.localeCompare(b.name,"pt-BR"));
+    }
+    function medalDetailsHTML(ev, selected="") {
+      const all=medalRows(ev), rows=selected ? all.filter(r=>r.name===selected) : all;
+      return `<h3>Pontuação por modalidade</h3>${rows.filter(r=>r.details.length).map(r=>`<details ${selected ? "open" : ""}><summary>${medalEsc(r.name)} — ${r.points} pontos</summary><ul>${r.details.map(d=>`<li>${medalEsc(d.modality)} — ${d.rank}º lugar: ${d.points} pontos (${medalEsc(d.participant)})</li>`).join("")}</ul></details>`).join("")}`;
     }
     function medalTableHTML(ev, selected="") {
       const all=medalRows(ev);
@@ -3229,7 +3234,7 @@
       filter.add(new Option("Geral — todas as turmas e equipes", ""));
       const names=medalRows(ev).map(r=>r.name);
       names.forEach(t=>filter.add(new Option(t,t)));
-      function updateTable(){container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev,filter.value);}
+      function updateTable(){container.querySelector("#medalTableLive").innerHTML=medalTableHTML(ev,filter.value)+medalDetailsHTML(ev,filter.value);}
       filter.onchange=updateTable; updateTable();
       container.querySelector("#medalPdf").onclick=()=>{
         const area=document.getElementById("printArea");
