@@ -2349,42 +2349,68 @@
     }
 
 
-    // Documento de impressão isolado: não herda a interface nem elementos fixos.
+    // Prévia independente: a impressão é acionada por um clique na própria prévia.
     function printDocument(content) {
-      const old = document.getElementById("arenaPrintFrame");
-      if (old) old.remove();
-      const frame = document.createElement("iframe");
-      frame.id = "arenaPrintFrame";
-      frame.setAttribute("title", "Documento para impressão");
-      frame.style.cssText = "position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;";
-      document.body.appendChild(frame);
-      const doc = frame.contentDocument;
+      const win = window.open("", "_blank");
+      if (!win) {
+        alert("Permita pop-ups para este aplicativo e tente salvar o PDF novamente.");
+        return;
+      }
+      const doc = win.document;
       doc.open();
       doc.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
         <title>Arena Pro - Resultado</title><style>
         @page { size: A4 portrait; margin: 12mm; }
         * { box-sizing: border-box; }
         html,body { margin:0; padding:0; height:auto; overflow:visible; color:#000; background:#fff; }
-        body { font: 11pt Arial, sans-serif; }
-        h2 { font-size:16pt; margin:0 0 8pt; }
-        p { margin:6pt 0; }
+        body { font: 11pt Arial, sans-serif; padding:12px; }
+        h2 { font-size:16pt; margin:0 0 8pt; } p { margin:6pt 0; }
         table { width:100%; border-collapse:collapse; margin:8pt 0; }
         th,td { border:1px solid #444; padding:5pt; text-align:left; overflow-wrap:anywhere; }
-        tr { break-inside:avoid; }
+        tr { break-inside:avoid; } thead { display:table-header-group; }
         .print-fit { width:100%; transform:none; }
-        </style></head><body>${content}</body></html>`);
+        .toolbar { margin-bottom:18px; padding:12px; background:#eee; }
+        button { padding:10px 16px; font-size:15px; cursor:pointer; }
+        @media print { .toolbar { display:none !important; } body { padding:0; } }
+        </style></head><body><div class="toolbar"><button id="savePdf">Salvar / Imprimir PDF</button>
+        <p>Na janela de impressão, selecione Salvar como PDF e confirme em Salvar.</p></div>${content}</body></html>`);
       doc.close();
-      const win = frame.contentWindow;
-      const run = () => { win.focus(); win.print(); };
-      if (doc.readyState === "complete") setTimeout(run, 100);
-      else frame.onload = run;
-      // Mantém o documento disponível até a próxima impressão (inclusive em celulares).
+      doc.getElementById("savePdf").onclick = () => { win.focus(); win.print(); };
+      win.focus();
+    }
+    function printEsc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function printSpecialResults(ev, mod) {
+      let html = `<h2>${printEsc(ev.name)} — ${printEsc(mod.name)}</h2>`;
+      if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
+        const comp = chronoCompetitionFor(mod);
+        comp.phases.forEach(phase => {
+          const ranked = phase.participants.filter(p => p.finished).slice().sort((a,b) => a.elapsedMs-b.elapsedMs);
+          html += `<h3>${printEsc(phase.name)}</h3><table><thead><tr><th>Posição</th><th>Participante</th><th>Bateria</th><th>Pista</th><th>Tempo</th></tr></thead><tbody>`;
+          html += ranked.map((p,i) => `<tr><td>${i+1}º</td><td>${printEsc(p.name)}</td><td>${printEsc(p.heat)}</td><td>${printEsc(p.lane)}</td><td>${chronoFormat(p.elapsedMs)}</td></tr>`).join("");
+          html += `</tbody></table>${ranked.length ? "" : "<p>Nenhum tempo finalizado.</p>"}`;
+        });
+      } else if (mod.format === "league") {
+        const ranked = leagueTable(mod);
+        html += `<h3>Classificação — Pontos corridos</h3><table><thead><tr><th>Pos.</th><th>Participante</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Saldo</th><th>Feitos</th></tr></thead><tbody>`;
+        let rank=0;
+        html += ranked.map((t,i) => {
+          const prev=ranked[i-1];
+          if (!prev || t.pts!==prev.pts || t.saldo!==prev.saldo || t.feitos!==prev.feitos) rank=i+1;
+          return `<tr><td>${rank}º</td><td>${printEsc(t.name)}</td><td>${t.pts}</td><td>${t.J}</td><td>${t.V}</td><td>${t.E}</td><td>${t.D}</td><td>${t.saldo}</td><td>${t.feitos}</td></tr>`;
+        }).join("");
+        html += `</tbody></table>`;
+      }
+      html += `<p>Emitido em ${new Date().toLocaleString("pt-BR")}</p>`;
+      printDocument(html);
     }
 
     function printA4(mode) {
       const ev = currentEvent();
       const mod = currentModality();
       const preset = MODALITY_PRESETS[mod.preset];
+      if (preset.mode === "chronometers" || mod.format === "league") { printSpecialResults(ev, mod); return; }
       const printArea = document.getElementById("printArea");
       const rows = collectBracketRows(mod).filter(r => mode !== "results" || r.match.winner);
 
@@ -3570,7 +3596,7 @@
       const mod = currentModality();
       const container = document.getElementById("viewContainer");
       container.replaceChildren();
-      document.getElementById("printResultsBtn").style.display = mod.format === "league" ? "none" : "";
+      document.getElementById("printResultsBtn").style.display = "";
       if (state.activeView === "teams") {
         container.innerHTML=`<h2>Cadastro de turmas e equipes</h2><p>Cadastre cada turma ou equipe uma única vez neste evento. Depois vincule os participantes na configuração da modalidade.</p>`;
         const host=document.createElement("div"); container.append(host); registryEditor(currentEvent(),host,()=>{});

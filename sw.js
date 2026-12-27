@@ -1,4 +1,4 @@
-const CACHE_NAME = "arena-pro-pwa-v18-tempos-gerais";
+const CACHE_NAME = "arena-pro-pwa-v19-pdf-resultados";
 const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
