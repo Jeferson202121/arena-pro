@@ -3068,6 +3068,23 @@
     }
 
 
+    // Distribuição equilibrada: todas as baterias diferem em no máximo um participante.
+    function distributeHeats(participants, requested) {
+      const n = participants.length;
+      const count = Math.max(1, Math.min(n || 1, Math.floor(Number(requested) || 1)));
+      const base = Math.floor(n / count), extra = n % count;
+      let i = 0;
+      for (let heat = 1; heat <= count; heat++) {
+        const size = base + (heat <= extra ? 1 : 0);
+        for (let lane = 1; lane <= size; lane++) {
+          participants[i].heat = heat;
+          participants[i].lane = lane;
+          i++;
+        }
+      }
+      return count;
+    }
+
     // Natação e Atletismo: classificação por tempo, sem confrontos eliminatórios.
     function chronoCompetitionFor(mod) {
       if (!mod.chronoCompetition) {
@@ -3079,12 +3096,18 @@
           currentPhase: 0,
           complete: false,
           phases: [{ name: "Classificatórias", heatCount, participants: names.map((name, i) => ({
-            name, lane: (i % Math.ceil(names.length / heatCount)) + 1, heat: Math.floor(i / Math.ceil(names.length / heatCount)) + 1,
+            name, lane: i + 1, heat: 1,
             elapsedMs: 0, running: false, finished: false, lastTick: null
           })) }]
         };
       }
-      return mod.chronoCompetition;
+      const comp = mod.chronoCompetition;
+      const phase = comp.phases[comp.currentPhase];
+      if (phase && (!phase.heatCount || phase.participants.some(p => !p.heat))) {
+        phase.heatCount = distributeHeats(phase.participants, mod.chronoHeatCount || comp.heatCount || 1);
+        comp.heatCount = phase.heatCount;
+      }
+      return comp;
     }
 
     function chronoFormat(ms) {
@@ -3145,7 +3168,26 @@
         if (i === 0 || p.heat !== phase.participants[i - 1].heat) {
           const heading = document.createElement("div");
           heading.style.cssText = "grid-column:1/-1;padding:9px 12px;border-radius:9px;background:#1e293b;color:#bfdbfe;font-weight:900;margin-top:6px;";
-          heading.textContent = `${isSwim ? "BATERIA" : "CORRIDA"} ${p.heat || 1}`;
+          const heat = p.heat || 1;
+          const members = phase.participants.filter(x => (x.heat || 1) === heat);
+          heading.textContent = `${isSwim ? "BATERIA" : "CORRIDA"} ${heat} • ${members.length} participante(s) `;
+          const start = document.createElement("button");
+          start.className = "btn-success"; start.textContent = "▶ Iniciar bateria";
+          start.style.margin = "4px";
+          start.onclick = () => {
+            const now = Date.now();
+            members.forEach(x => { if (!x.finished && !x.running) { x.running = true; x.lastTick = now; } });
+            saveState(); renderChronoCompetitionView(mod, container);
+          };
+          heading.appendChild(start);
+          const stop = document.createElement("button");
+          stop.className = "btn-danger"; stop.textContent = "⏹ Parar bateria";
+          stop.onclick = () => {
+            const now = Date.now();
+            members.forEach(x => { if (x.running) { x.elapsedMs += now - (x.lastTick || now); x.running = false; x.finished = true; x.lastTick = null; } });
+            saveState(); renderChronoCompetitionView(mod, container);
+          };
+          heading.appendChild(stop);
           grid.appendChild(heading);
         }
         const card = document.createElement("div");
@@ -3179,12 +3221,7 @@
           alert("Para reorganizar as baterias, zere primeiro os tempos desta fase.");
           return;
         }
-        phase.heatCount = count;
-        phase.participants.forEach((p, i) => {
-          const perHeat = Math.ceil(phase.participants.length / count);
-          p.heat = Math.floor(i / perHeat) + 1;
-          p.lane = (i % perHeat) + 1;
-        });
+        phase.heatCount = distributeHeats(phase.participants, count);
         comp.heatCount = count;
         saveState(); renderChronoCompetitionView(mod, container);
       };
@@ -3231,9 +3268,10 @@
         const nextName = nextCount <= 2 ? "Final" : nextCount <= 4 ? "Semifinal" : nextCount <= 8 ? "Quartas de final" : nextCount <= 16 ? "Oitavas de final" : `Classificatória ${comp.currentPhase + 2}`;
         const nextHeatCount = Math.max(1, Math.min(nextCount, Number(comp.heatCount) || 1));
         comp.phases.push({ name: nextName, heatCount: nextHeatCount, participants: qualified.map((p,i)=>({
-          name:p.name, lane:(i % Math.ceil(nextCount / nextHeatCount))+1, heat:Math.floor(i / Math.ceil(nextCount / nextHeatCount))+1,
+          name:p.name, lane:i+1, heat:1,
           elapsedMs:0, running:false, finished:false, lastTick:null
         }))});
+        distributeHeats(comp.phases[comp.phases.length - 1].participants, nextHeatCount);
         comp.currentPhase++; comp.complete = false;
         saveState(); renderChronoCompetitionView(mod, container);
       };
