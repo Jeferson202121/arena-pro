@@ -2083,7 +2083,7 @@
     }
 
     function ensureChronometers(modality, match) {
-      const count = Math.max(1, Math.min(16, Number(modality.chronometerCount) || 4));
+      const count = Math.max(1, Array.isArray(match.chronometers) ? match.chronometers.length : 1);
       if (!Array.isArray(match.chronometers) || match.chronometers.length !== count) {
         const prev = Array.isArray(match.chronometers) ? match.chronometers : [];
         match.chronometers = Array.from({ length: count }, (_, i) => prev[i] || {
@@ -2490,10 +2490,6 @@
                 <label>Tempo (minutos)</label>
                 <input id="modDurationInput" type="number" min="1" max="90" value="${mod.durationMinutes}" />
               </div>
-              <div id="chronoCountBox" style="display:${MODALITY_PRESETS[mod.preset].mode === "chronometers" ? "block" : "none"};">
-                <label>Qtd. de Cronômetros</label>
-                <input id="modChronoCountInput" type="number" min="1" max="16" value="${mod.chronometerCount || 4}" />
-              </div>
               <div id="chronoHeatCountBox" style="display:${MODALITY_PRESETS[mod.preset].mode === "chronometers" ? "block" : "none"};">
                 <label>Quantidade de baterias / corridas classificatórias</label>
                 <input id="modChronoHeatCountInput" type="number" min="1" max="32" value="${mod.chronoHeatCount || 2}" />
@@ -2586,17 +2582,10 @@
 
       document.getElementById("modPresetSelect").addEventListener("change", e => {
         mod.preset = e.target.value;
-        document.getElementById("chronoCountBox").style.display = MODALITY_PRESETS[mod.preset].mode === "chronometers" ? "block" : "none";
+        document.getElementById("chronoHeatCountBox").style.display = MODALITY_PRESETS[mod.preset].mode === "chronometers" ? "block" : "none";
         saveState();
       });
 
-      const chronoInp = document.getElementById("modChronoCountInput");
-      if (chronoInp) {
-        chronoInp.addEventListener("input", e => {
-          mod.chronometerCount = Math.max(1, Math.min(16, Number(e.target.value) || 4));
-          saveState();
-        });
-      }
       const heatInp = document.getElementById("modChronoHeatCountInput");
       if (heatInp) {
         heatInp.addEventListener("input", e => {
@@ -2699,7 +2688,7 @@
             advanceCount: 1,
             currentPhase: 0,
             complete: false,
-            phases: [{ name: "Fase 1", participants: mixed.map((name, i) => ({
+            phases: [{ name: mixed.length <= 3 ? "Final" : "Fase 1", participants: mixed.map((name, i) => ({
               name, lane: i + 1, elapsedMs: 0, running: false, finished: false, lastTick: null
             })) }]
           };
@@ -3126,27 +3115,34 @@
       const laneName = isSwim ? "Raia" : "Pista";
       const sorted = [...phase.participants].filter(p => p.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
       const runningCount = phase.participants.filter(p => p.running).length;
+      const isFinal = phase.name === "Final";
+      const qualifiedForPhase = () => {
+        const limit = Math.max(1, Math.floor(Number(comp.advanceCount) || 1));
+        const groups = new Map();
+        phase.participants.forEach(p => { const h = p.heat || 1; if (!groups.has(h)) groups.set(h, []); groups.get(h).push(p); });
+        return [...groups.values()].flatMap(group => group.filter(p => p.finished).sort((a,b) => a.elapsedMs-b.elapsedMs).slice(0,limit));
+      };
       container.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
           <div><h2 style="margin:0;">${isSwim ? "🏊 Natação" : "🏃 Atletismo"} — Prova por tempo</h2>
           <p style="color:var(--muted);margin:6px 0 12px;">As baterias/corridas são organizadas pelo número definido pelo organizador. A classificação geral é pelo menor tempo, e os melhores avançam.</p></div>
           <strong>${phase.name} • ${phase.participants.length} participantes</strong>
         </div>
-        <div class="panel" style="padding:12px;margin-bottom:14px;">
-          <label for="chronoAdvanceCount">Quantidade que avança para a próxima fase</label>
+        ${isFinal ? "" : `<div class="panel" style="padding:12px;margin-bottom:14px;">
+          <label for="chronoAdvanceCount">Quantidade que avança de CADA bateria / corrida</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input id="chronoAdvanceCount" type="number" min="1" max="${Math.max(1,phase.participants.length)}" value="${comp.advanceCount || 1}" style="max-width:120px;">
-            <span style="color:var(--muted);font-size:.85rem;">O organizador define quantos atletas avançam.</span>
+            <span style="color:var(--muted);font-size:.85rem;">O mesmo limite vale para cada bateria. Se houver menos atletas, todos avançam.</span>
           </div>
-        </div>
-        <div class="panel" style="padding:12px;margin:0 0 14px;">
+        </div>`}
+        ${isFinal ? "" : `<div class="panel" style="padding:12px;margin:0 0 14px;">
           <label for="chronoPhaseHeatCount">Baterias / corridas nesta fase</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input id="chronoPhaseHeatCount" type="number" min="1" max="${Math.max(1,phase.participants.length)}" value="${phase.heatCount || comp.heatCount || 1}" style="max-width:120px;">
             <button class="btn-ghost" id="chronoOrganizeHeats">Organizar baterias</button>
             <span style="color:var(--muted);font-size:.85rem;">A distribuição será equilibrada entre as baterias.</span>
           </div>
-        </div>
+        </div>`}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button class="btn-success" id="chronoStartAll">▶ Iniciar todos</button>
           <button class="btn-danger" id="chronoStopAll">⏹ Parar todos</button>
@@ -3157,7 +3153,7 @@
           <h3 style="margin-top:0;">🏆 Classificação da fase — menor tempo primeiro</h3>
           <div id="chronoPhaseRanking"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
-            <button class="btn-primary" id="chronoAdvanceBtn">Avançar classificados para próxima fase</button>
+            ${isFinal ? "" : `<button class="btn-primary" id="chronoAdvanceBtn">Avançar classificados para próxima fase</button>`}
           </div>
           <p style="font-size:.82rem;color:var(--muted);margin-bottom:0;">Só avançam os atletas com tempo registrado. Ao avançar, os tempos da nova fase começam zerados.</p>
         </div>
@@ -3208,13 +3204,14 @@
       const rankingEl = container.querySelector("#chronoPhaseRanking");
       const updateRanking = () => {
         const order = [...phase.participants].filter(p => p.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
+        const qualified = new Set(qualifiedForPhase());
         rankingEl.innerHTML = order.length
-          ? `<ol style="padding-left:24px;margin-bottom:0;">${order.map((p,i)=>`<li style="padding:5px 0;"><b>${String(p.name).replace(/</g,"&lt;")}</b> — ${chronoFormat(p.elapsedMs)} ${i < Number(comp.advanceCount || 1) ? `<span style="color:#34d399;font-weight:800;"> • AVANÇA</span>` : ""}</li>`).join("")}</ol>`
+          ? `<ol style="padding-left:24px;margin-bottom:0;">${order.map((p,i)=>`<li style="padding:5px 0;"><b>${isFinal && i < 3 ? ["🥇 ","🥈 ","🥉 "][i] : ""}${String(p.name).replace(/</g,"&lt;")}</b> — ${chronoFormat(p.elapsedMs)} ${!isFinal && qualified.has(p) ? `<span style="color:#34d399;font-weight:800;"> • AVANÇA</span>` : ""}</li>`).join("")}</ol>`
           : `<span style="color:var(--muted);">A classificação aparecerá quando os tempos forem registrados.</span>`;
       };
       updateRanking();
 
-      container.querySelector("#chronoOrganizeHeats").onclick = () => {
+      if (!isFinal) container.querySelector("#chronoOrganizeHeats").onclick = () => {
         const count = Math.max(1, Math.min(phase.participants.length || 1,
           Number(container.querySelector("#chronoPhaseHeatCount").value) || 1));
         if (phase.participants.some(p => p.running || p.finished)) {
@@ -3225,7 +3222,7 @@
         comp.heatCount = count;
         saveState(); renderChronoCompetitionView(mod, container);
       };
-      container.querySelector("#chronoAdvanceCount").onchange = e => {
+      if (!isFinal) container.querySelector("#chronoAdvanceCount").onchange = e => {
         comp.advanceCount = Math.max(1, Math.min(phase.participants.length || 1, Number(e.target.value) || 1));
         e.target.value = comp.advanceCount; saveState(); updateRanking();
       };
@@ -3255,18 +3252,21 @@
         else if (!p.finished) { p.running=true; p.lastTick=Date.now(); }
         saveState(); renderChronoCompetitionView(mod, container);
       });
-      container.querySelector("#chronoAdvanceBtn").onclick = () => {
+      if (!isFinal) container.querySelector("#chronoAdvanceBtn").onclick = () => {
         if (phase.participants.some(p => !p.finished)) {
           alert("Registre o tempo de todos os participantes (ou use Parar todos) antes de avançar para a próxima fase.");
           return;
         }
-        const qualified = [...phase.participants].filter(p=>p.finished).sort((a,b)=>a.elapsedMs-b.elapsedMs)
-          .slice(0, Math.max(1, Number(comp.advanceCount)||1));
+        const qualified = qualifiedForPhase();
+        if (qualified.length >= phase.participants.length) {
+          alert("Todos avançariam. Reduza a quantidade que avança por bateria para criar a próxima fase.");
+          return;
+        }
         if (!qualified.length) { alert("Registre pelo menos um tempo antes de avançar."); return; }
         comp.phases = comp.phases.slice(0, comp.currentPhase + 1);
         const nextCount = qualified.length;
-        const nextName = nextCount <= 2 ? "Final" : nextCount <= 4 ? "Semifinal" : nextCount <= 8 ? "Quartas de final" : nextCount <= 16 ? "Oitavas de final" : `Classificatória ${comp.currentPhase + 2}`;
-        const nextHeatCount = Math.max(1, Math.min(nextCount, Number(comp.heatCount) || 1));
+        const nextName = nextCount <= 3 ? "Final" : nextCount <= 4 ? "Semifinal" : nextCount <= 8 ? "Quartas de final" : nextCount <= 16 ? "Oitavas de final" : `Classificatória ${comp.currentPhase + 2}`;
+        const nextHeatCount = nextName === "Final" ? 1 : Math.max(1, Math.min(nextCount, Number(comp.heatCount) || 1));
         comp.phases.push({ name: nextName, heatCount: nextHeatCount, participants: qualified.map((p,i)=>({
           name:p.name, lane:i+1, heat:1,
           elapsedMs:0, running:false, finished:false, lastTick:null
