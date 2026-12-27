@@ -3449,6 +3449,20 @@
     // Quadro geral: leitura dos pódios de todas as modalidades do evento.
     const medalEsc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     function medalPodium(mod) {
+      // Provas por tempo: somente a final concluída gera medalhas.
+      if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
+        const comp = mod.chronoCompetition;
+        if (!comp || !Array.isArray(comp.phases)) return [];
+        const final = comp.phases[comp.phases.length - 1];
+        if (!final || (final.heatCount || 1) !== 1 || !final.participants?.length ||
+            !final.participants.every(p => p.finished && !p.running && Number.isFinite(p.elapsedMs))) return [];
+        const ranked = [...final.participants].sort((a,b) => a.elapsedMs - b.elapsedMs);
+        let rank = 0;
+        return ranked.map((p,i) => {
+          if (i === 0 || p.elapsedMs !== ranked[i-1].elapsedMs) rank = i + 1;
+          return {name:p.name, rank};
+        }).filter(p => p.name && p.rank <= 3);
+      }
       if (mod.format === "league") {
         const l = mod.league;
         if (!l || !l.matches.every(m=>m.scoreA != null && m.scoreB != null)) return [];
