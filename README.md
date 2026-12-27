@@ -27,3 +27,6 @@ A instalação exige endereço seguro HTTPS (GitHub Pages já fornece HTTPS). N�
 Os eventos, atletas, chaves e placares ficam salvos no armazenamento local do navegador/aparelho. Cada aparelho mantém seus próprios dados: a instalação em outro aparelho **não transfere nem sincroniza automaticamente** os eventos. Abra o app online pelo menos uma vez para baixar os arquivos; depois, a interface principal pode abrir offline. Recursos que dependam de internet continuarão indisponíveis sem conexão.
 
 **Importante:** antes de substituir a versão publicada, faça uma cópia de segurança dos dados. Limpar os dados do navegador ou desinstalar o app pode apagar informações armazenadas localmente.
+
+
+Atualização: Natação e Atletismo agora usam classificação por tempo, sem mata-mata. Todos os inscritos da fase competem; o organizador define quantos avançam. Os tempos podem ser iniciados/parados individualmente ou todos juntos, e a próxima fase recebe os classificados com cronômetros zerados.

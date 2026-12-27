@@ -1495,7 +1495,7 @@
         dqPenalties: 4
       },
       natacao: {
-        label: "Natação (Cronômetros)",
+        label: "Natação (Classificação por tempo)",
         mode: "chronometers",
         metrics: [
           { key: "points", label: "Pontos", steps: [1, 3, 5] },
@@ -1505,7 +1505,7 @@
         dqPenalties: null
       },
       atletismo: {
-        label: "Atletismo (Cronômetros)",
+        label: "Atletismo (Classificação por tempo)",
         mode: "chronometers",
         metrics: [
           { key: "points", label: "Pontos", steps: [1, 3, 5] },
@@ -2681,6 +2681,20 @@
         const names = parseNames(ta.value);
         if (names.length < 1) return;
         const mixed = shuffle(names);
+        if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
+          mod.chronoCompetition = {
+            advanceCount: 1,
+            currentPhase: 0,
+            complete: false,
+            phases: [{ name: "Fase 1", participants: mixed.map((name, i) => ({
+              name, lane: i + 1, elapsedMs: 0, running: false, finished: false, lastTick: null
+            })) }]
+          };
+          mod.draw = { chronoOnly: true };
+          mod.league = null;
+          state.activeView = "bracket";
+          saveState(); render(); return;
+        }
         if (mod.format === "league") {
           const matches = [];
           for (let i = 0; i < mixed.length; i++) {
@@ -3040,7 +3054,154 @@
       }
     }
 
+
+    // Natação e Atletismo: classificação por tempo, sem confrontos eliminatórios.
+    function chronoCompetitionFor(mod) {
+      if (!mod.chronoCompetition) {
+        const names = (Array.isArray(mod.participants) ? mod.participants : parseNames(mod.participantsText || "")).filter(Boolean);
+        mod.chronoCompetition = {
+          advanceCount: 1,
+          currentPhase: 0,
+          complete: false,
+          phases: [{ name: "Fase 1", participants: names.map((name, i) => ({
+            name, lane: i + 1, elapsedMs: 0, running: false, finished: false, lastTick: null
+          })) }]
+        };
+      }
+      return mod.chronoCompetition;
+    }
+
+    function chronoFormat(ms) {
+      const total = Math.max(0, Math.floor(ms || 0));
+      const minutes = Math.floor(total / 60000);
+      const seconds = Math.floor((total % 60000) / 1000);
+      const centis = Math.floor((total % 1000) / 10);
+      return `${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}.${String(centis).padStart(2,"0")}`;
+    }
+
+    function renderChronoCompetitionView(mod, container) {
+      const comp = chronoCompetitionFor(mod);
+      const phase = comp.phases[comp.currentPhase];
+      if (!phase) return;
+      const isSwim = mod.preset === "natacao";
+      const laneName = isSwim ? "Raia" : "Pista";
+      const sorted = [...phase.participants].filter(p => p.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
+      const runningCount = phase.participants.filter(p => p.running).length;
+      container.innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div><h2 style="margin:0;">${isSwim ? "🏊 Natação" : "🏃 Atletismo"} — Prova por tempo</h2>
+          <p style="color:var(--muted);margin:6px 0 12px;">Todos competem na mesma fase. Não há mata-mata: a classificação é pelo menor tempo.</p></div>
+          <strong>${phase.name} • ${phase.participants.length} participantes</strong>
+        </div>
+        <div class="panel" style="padding:12px;margin-bottom:14px;">
+          <label for="chronoAdvanceCount">Quantidade que avança para a próxima fase</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="chronoAdvanceCount" type="number" min="1" max="${Math.max(1,phase.participants.length)}" value="${comp.advanceCount || 1}" style="max-width:120px;">
+            <span style="color:var(--muted);font-size:.85rem;">O organizador define quantos atletas avançam.</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button class="btn-success" id="chronoStartAll">▶ Iniciar todos</button>
+          <button class="btn-danger" id="chronoStopAll">⏹ Parar todos</button>
+          <button class="btn-ghost" id="chronoResetAll">↺ Zerar fase</button>
+        </div>
+        <div class="chrono-grid" id="chronoPhaseGrid"></div>
+        <div class="panel" style="margin-top:14px;">
+          <h3 style="margin-top:0;">🏆 Classificação da fase — menor tempo primeiro</h3>
+          <div id="chronoPhaseRanking"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+            <button class="btn-primary" id="chronoAdvanceBtn">Avançar classificados para próxima fase</button>
+          </div>
+          <p style="font-size:.82rem;color:var(--muted);margin-bottom:0;">Só avançam os atletas com tempo registrado. Ao avançar, os tempos da nova fase começam zerados.</p>
+        </div>
+      `;
+
+      const grid = container.querySelector("#chronoPhaseGrid");
+      phase.participants.forEach((p, i) => {
+        const card = document.createElement("div");
+        card.className = "chrono-card";
+        card.style.cssText = "border:1px solid #334155;border-radius:12px;padding:12px;background:#0b1220;";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+            <strong>${laneName} ${p.lane}</strong>
+            <span data-status="${i}" style="font-size:.75rem;color:${p.finished ? "#fbbf24" : p.running ? "#34d399" : "#94a3b8"};">${p.finished ? "FINALIZADO" : p.running ? "EM PROVA" : "AGUARDANDO"}</span>
+          </div>
+          <input data-name="${i}" value="${String(p.name).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" aria-label="Nome do participante" style="width:100%;margin:8px 0;padding:8px;border-radius:8px;background:#111827;color:white;border:1px solid #475569;">
+          <div data-time="${i}" style="font-size:1.8rem;font-weight:900;font-variant-numeric:tabular-nums;margin:8px 0;">${chronoFormat(p.elapsedMs)}</div>
+          <button class="${p.running ? "btn-danger" : "btn-primary"}" data-stop="${i}" ${p.finished ? "disabled" : ""} style="width:100%;">${p.running ? "⏹ Registrar chegada" : p.finished ? "✓ Tempo registrado" : "▶ Iniciar individual"}</button>
+        `;
+        grid.appendChild(card);
+      });
+
+      const rankingEl = container.querySelector("#chronoPhaseRanking");
+      const updateRanking = () => {
+        const order = [...phase.participants].filter(p => p.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
+        rankingEl.innerHTML = order.length
+          ? `<ol style="padding-left:24px;margin-bottom:0;">${order.map((p,i)=>`<li style="padding:5px 0;"><b>${String(p.name).replace(/</g,"&lt;")}</b> — ${chronoFormat(p.elapsedMs)} ${i < Number(comp.advanceCount || 1) ? `<span style="color:#34d399;font-weight:800;"> • AVANÇA</span>` : ""}</li>`).join("")}</ol>`
+          : `<span style="color:var(--muted);">A classificação aparecerá quando os tempos forem registrados.</span>`;
+      };
+      updateRanking();
+
+      container.querySelector("#chronoAdvanceCount").onchange = e => {
+        comp.advanceCount = Math.max(1, Math.min(phase.participants.length || 1, Number(e.target.value) || 1));
+        e.target.value = comp.advanceCount; saveState(); updateRanking();
+      };
+      container.querySelector("#chronoStartAll").onclick = () => {
+        const now = Date.now();
+        phase.participants.forEach(p => { if (!p.finished && !p.running) { p.running = true; p.lastTick = now; } });
+        saveState(); renderChronoCompetitionView(mod, container);
+      };
+      const stopOne = (p, now) => {
+        if (p.running) { p.elapsedMs += now - (p.lastTick || now); p.running = false; p.finished = true; p.lastTick = null; }
+      };
+      container.querySelector("#chronoStopAll").onclick = () => {
+        const now = Date.now(); phase.participants.forEach(p => stopOne(p, now));
+        saveState(); renderChronoCompetitionView(mod, container);
+      };
+      container.querySelector("#chronoResetAll").onclick = () => {
+        phase.participants.forEach(p => { p.elapsedMs=0; p.running=false; p.finished=false; p.lastTick=null; });
+        saveState(); renderChronoCompetitionView(mod, container);
+      };
+      container.querySelectorAll("[data-name]").forEach(input => input.onchange = () => {
+        phase.participants[Number(input.dataset.name)].name = input.value.trim() || `Participante ${Number(input.dataset.name)+1}`;
+        saveState(); updateRanking();
+      });
+      container.querySelectorAll("[data-stop]").forEach(btn => btn.onclick = () => {
+        const p = phase.participants[Number(btn.dataset.stop)];
+        if (p.running) stopOne(p, Date.now());
+        else if (!p.finished) { p.running=true; p.lastTick=Date.now(); }
+        saveState(); renderChronoCompetitionView(mod, container);
+      });
+      container.querySelector("#chronoAdvanceBtn").onclick = () => {
+        if (phase.participants.some(p => !p.finished)) {
+          alert("Registre o tempo de todos os participantes (ou use Parar todos) antes de avançar para a próxima fase.");
+          return;
+        }
+        const qualified = [...phase.participants].filter(p=>p.finished).sort((a,b)=>a.elapsedMs-b.elapsedMs)
+          .slice(0, Math.max(1, Number(comp.advanceCount)||1));
+        if (!qualified.length) { alert("Registre pelo menos um tempo antes de avançar."); return; }
+        comp.phases = comp.phases.slice(0, comp.currentPhase + 1);
+        comp.phases.push({ name: `Fase ${comp.currentPhase + 2}`, participants: qualified.map((p,i)=>({
+          name:p.name, lane:i+1, elapsedMs:0, running:false, finished:false, lastTick:null
+        }))});
+        comp.currentPhase++; comp.complete = false;
+        saveState(); renderChronoCompetitionView(mod, container);
+      };
+
+      if (window.__chronoPhaseTicker) clearInterval(window.__chronoPhaseTicker);
+      window.__chronoPhaseTicker = setInterval(() => {
+        phase.participants.forEach((p,i) => {
+          const timeEl = container.querySelector(`[data-time="${i}"]`);
+          if (timeEl) timeEl.textContent = chronoFormat(p.elapsedMs + (p.running && p.lastTick ? Date.now()-p.lastTick : 0));
+        });
+      }, 50);
+    }
+
     function renderBracketView(mod, container) {
+      if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
+        renderChronoCompetitionView(mod, container);
+        return;
+      }
       if (!mod.draw) {
         container.innerHTML = `<p style="color:var(--muted);">Nenhum chaveamento sorteado ainda. Vá em <b>1. Configuração & Atletas</b> e clique em Sortear.</p>`;
         return;
@@ -3064,6 +3225,14 @@
     }
 
     function renderResultsView(mod, container) {
+      if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
+        const comp = chronoCompetitionFor(mod);
+        container.innerHTML = `<h2>Resultados — ${mod.name}</h2>` + comp.phases.map((phase, idx) => {
+          const ranked = [...phase.participants].filter(p=>p.finished).sort((a,b)=>a.elapsedMs-b.elapsedMs);
+          return `<div class="panel" style="margin-bottom:12px;"><h3>${phase.name}</h3>${ranked.length ? `<ol>${ranked.map(p=>`<li><b>${String(p.name).replace(/</g,"&lt;")}</b> — ${chronoFormat(p.elapsedMs)}</li>`).join("")}</ol>` : `<p>Aguardando tempos.</p>`}</div>`;
+        }).join("");
+        return;
+      }
       const rows = collectBracketRows(mod).filter(r => r.match.winner);
       if (!rows.length) {
         container.innerHTML = `<p style="color:var(--muted);">Sem resultados registrados ainda.</p>`;
