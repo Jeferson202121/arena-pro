@@ -2685,7 +2685,7 @@
         const mixed = shuffle(names);
         if (MODALITY_PRESETS[mod.preset]?.mode === "chronometers") {
           mod.chronoCompetition = {
-            advanceCount: 1,
+            advanceCount: Math.min(3, mixed.length),
             currentPhase: 0,
             complete: false,
             phases: [{ name: mixed.length <= 3 ? "Final" : "Fase 1", participants: mixed.map((name, i) => ({
@@ -3080,11 +3080,11 @@
         const names = (Array.isArray(mod.participants) ? mod.participants : parseNames(mod.participantsText || "")).filter(Boolean);
         const heatCount = Math.max(1, Math.min(names.length || 1, Number(mod.chronoHeatCount) || 1));
         mod.chronoCompetition = {
-          advanceCount: Math.max(1, Number(mod.chronoAdvanceCount) || 1),
+          advanceCount: Math.max(1, Number(mod.chronoAdvanceCount) || 3),
           heatCount,
           currentPhase: 0,
           complete: false,
-          phases: [{ name: "Classificatórias", heatCount, participants: names.map((name, i) => ({
+          phases: [{ name: heatCount === 1 ? "Final" : "Classificatórias", heatCount, participants: names.map((name, i) => ({
             name, lane: i + 1, heat: 1,
             elapsedMs: 0, running: false, finished: false, lastTick: null
           })) }]
@@ -3094,6 +3094,7 @@
       const phase = comp.phases[comp.currentPhase];
       if (phase && (!phase.heatCount || phase.participants.some(p => !p.heat))) {
         phase.heatCount = distributeHeats(phase.participants, mod.chronoHeatCount || comp.heatCount || 1);
+        phase.name = phase.heatCount === 1 ? "Final" : "Classificatórias";
         comp.heatCount = phase.heatCount;
       }
       return comp;
@@ -3115,12 +3116,11 @@
       const laneName = isSwim ? "Raia" : "Pista";
       const sorted = [...phase.participants].filter(p => p.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
       const runningCount = phase.participants.filter(p => p.running).length;
-      const isFinal = phase.name === "Final";
+      const isFinal = (phase.heatCount || 1) === 1;
       const qualifiedForPhase = () => {
         const limit = Math.max(1, Math.floor(Number(comp.advanceCount) || 1));
-        const groups = new Map();
-        phase.participants.forEach(p => { const h = p.heat || 1; if (!groups.has(h)) groups.set(h, []); groups.get(h).push(p); });
-        return [...groups.values()].flatMap(group => group.filter(p => p.finished).sort((a,b) => a.elapsedMs-b.elapsedMs).slice(0,limit));
+        return [...phase.participants].filter(p => p.finished)
+          .sort((a,b) => a.elapsedMs - b.elapsedMs).slice(0, limit);
       };
       container.innerHTML = `
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
@@ -3129,10 +3129,10 @@
           <strong>${phase.name} • ${phase.participants.length} participantes</strong>
         </div>
         ${isFinal ? "" : `<div class="panel" style="padding:12px;margin-bottom:14px;">
-          <label for="chronoAdvanceCount">Quantidade que avança de CADA bateria / corrida</label>
+          <label for="chronoAdvanceCount">Quantidade TOTAL que avança (todos os tempos reunidos)</label>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <input id="chronoAdvanceCount" type="number" min="1" max="${Math.max(1,phase.participants.length)}" value="${comp.advanceCount || 1}" style="max-width:120px;">
-            <span style="color:var(--muted);font-size:.85rem;">O mesmo limite vale para cada bateria. Se houver menos atletas, todos avançam.</span>
+            <span style="color:var(--muted);font-size:.85rem;">O limite é geral, somando todas as baterias ou pistas. Avançam os menores tempos.</span>
           </div>
         </div>`}
         ${isFinal ? "" : `<div class="panel" style="padding:12px;margin:0 0 14px;">
@@ -3219,6 +3219,7 @@
           return;
         }
         phase.heatCount = distributeHeats(phase.participants, count);
+        phase.name = phase.heatCount === 1 ? "Final" : `Classificatória ${comp.currentPhase + 1}`;
         comp.heatCount = count;
         saveState(); renderChronoCompetitionView(mod, container);
       };
@@ -3259,14 +3260,14 @@
         }
         const qualified = qualifiedForPhase();
         if (qualified.length >= phase.participants.length) {
-          alert("Todos avançariam. Reduza a quantidade que avança por bateria para criar a próxima fase.");
+          alert("Todos avançariam. Reduza a quantidade total de classificados para criar a próxima fase.");
           return;
         }
         if (!qualified.length) { alert("Registre pelo menos um tempo antes de avançar."); return; }
         comp.phases = comp.phases.slice(0, comp.currentPhase + 1);
         const nextCount = qualified.length;
-        const nextName = nextCount <= 3 ? "Final" : nextCount <= 4 ? "Semifinal" : nextCount <= 8 ? "Quartas de final" : nextCount <= 16 ? "Oitavas de final" : `Classificatória ${comp.currentPhase + 2}`;
-        const nextHeatCount = nextName === "Final" ? 1 : Math.max(1, Math.min(nextCount, Number(comp.heatCount) || 1));
+        const nextHeatCount = nextCount <= 3 ? 1 : Math.max(1, Math.min(nextCount, Number(comp.heatCount) || 1));
+        const nextName = nextHeatCount === 1 ? "Final" : `Classificatória ${comp.currentPhase + 2}`;
         comp.phases.push({ name: nextName, heatCount: nextHeatCount, participants: qualified.map((p,i)=>({
           name:p.name, lane:i+1, heat:1,
           elapsedMs:0, running:false, finished:false, lastTick:null
