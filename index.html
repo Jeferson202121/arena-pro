@@ -501,6 +501,8 @@
       flex-direction: column;
       gap: 8px;
     }
+    .chrono-mode #fsSides, .chrono-mode #fsClock, .chrono-mode #fsToggleTimer, .chrono-mode #fsResetTimer, .chrono-mode #fsCorrectBtn, .chrono-mode #fsFinishMethod, .chrono-mode #fsFinishBtn { display: none !important; }
+    .chrono-mode .fs-footer { justify-content: flex-end; }
     .chrono-card.running { border-color: #10b981; box-shadow: 0 0 12px rgba(16, 185, 129, 0.25); }
     .chrono-card.finished { border-color: #f59e0b; }
     .chrono-time {
@@ -2085,14 +2087,20 @@
         const prev = Array.isArray(match.chronometers) ? match.chronometers : [];
         match.chronometers = Array.from({ length: count }, (_, i) => prev[i] || {
           id: i + 1,
-          label: `Cronômetro ${i + 1}`,
-          assignedTo: i % 2 === 0 ? match.a : match.b,
+          label: `${modality.preset === "natacao" ? "Raia" : "Pista"} ${i + 1}`,
+          assignedTo: `Participante ${i + 1}`,
           elapsedMs: 0,
           running: false,
+          finished: false,
           lastTick: null,
           splits: []
         });
       }
+      match.chronometers.forEach((c, i) => {
+        if (typeof c.finished !== "boolean") c.finished = false;
+        if (!c.label || /^Cronômetro/.test(c.label)) c.label = `${modality.preset === "natacao" ? "Raia" : "Pista"} ${i + 1}`;
+        if (!c.assignedTo || c.assignedTo === match.a || c.assignedTo === match.b) c.assignedTo = `Participante ${i + 1}`;
+      });
       return match.chronometers;
     }
 
@@ -2100,12 +2108,14 @@
       const preset = MODALITY_PRESETS[modality.preset];
       let board = document.getElementById("chronoBoard");
       if (preset.mode !== "chronometers") {
+        document.getElementById("fsBoard").classList.remove("chrono-mode");
         if (board) board.remove();
         if (multiChronoHandle) { clearInterval(multiChronoHandle); multiChronoHandle = null; }
         return;
       }
       const chronos = ensureChronometers(modality, match);
       const sidesEl = document.getElementById("fsSides");
+      document.getElementById("fsBoard").classList.add("chrono-mode");
       if (!board) {
         board = document.createElement("div");
         board.id = "chronoBoard";
@@ -2116,15 +2126,16 @@
         <div class="chrono-toolbar">
           <div>
             <strong style="color:#38bdf8;font-size:1.05rem;">⏱️ Painel de Cronômetros — ${preset.label} (${chronos.length} ativo(s))</strong>
-            <div style="font-size:0.82rem;color:#94a3b8;">Ajuste a quantidade em Configuração & Atletas. Marque parciais/tempos por raia ou atleta.</div>
+            <div style="font-size:0.82rem;color:#94a3b8;">Informe o participante de cada raia/pista. Inicie todos e clique no cronômetro de cada chegada para registrar o tempo.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-success" id="startAllChronos">▶ Iniciar Todos</button>
-            <button type="button" class="btn-danger" id="stopAllChronos">⏸ Pausar Todos</button>
+            <button type="button" class="btn-danger" id="stopAllChronos">⏹ Parar Todos</button>
             <button type="button" class="btn-ghost" id="resetAllChronos">↺ Zerar Todos</button>
           </div>
         </div>
         <div class="chrono-grid" id="chronoGrid"></div>
+        <div id="chronoRanking" style="margin-top:16px;padding:12px;border:1px solid #334155;border-radius:12px;background:#0b1220;"></div>
       `;
 
       const grid = board.querySelector("#chronoGrid");
@@ -2133,47 +2144,49 @@
         card.className = `chrono-card ${c.running ? "running" : c.elapsedMs > 0 ? "finished" : ""}`;
         card.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <strong style="font-size:0.9rem;">${c.label}</strong>
-            <select data-c-assign="${idx}" style="width:auto;padding:4px 8px;font-size:0.8rem;">
-              <option value="${match.a.replace(/"/g, "&quot;")}" ${c.assignedTo === match.a ? "selected" : ""}>${match.a}</option>
-              <option value="${match.b.replace(/"/g, "&quot;")}" ${c.assignedTo === match.b ? "selected" : ""}>${match.b}</option>
-            </select>
+            <strong style="font-size:0.95rem;">${c.label}</strong>
+            <span style="font-size:0.75rem;color:${c.finished ? "#fbbf24" : c.running ? "#34d399" : "#94a3b8"};">${c.finished ? "FINALIZADO" : c.running ? "EM PROVA" : "AGUARDANDO"}</span>
           </div>
-          <div class="chrono-time" data-c-time="${idx}">${formatMs(c.elapsedMs)}</div>
+          <input data-c-assign="${idx}" aria-label="Participante da ${c.label}" value="${String(c.assignedTo).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}" placeholder="Nome do participante" style="width:100%;padding:8px;border-radius:8px;background:#111827;border:1px solid #475569;" />
+          <button type="button" class="chrono-time" data-c-time="${idx}" data-c-toggle="${idx}" style="border:0;background:transparent;padding:4px;text-align:left;cursor:pointer;" title="Clique para registrar a chegada">${formatMs(c.elapsedMs)}</button>
           <div class="chrono-actions">
-            <button type="button" class="${c.running ? "btn-danger" : "btn-primary"}" data-c-toggle="${idx}">${c.running ? "⏸ Parar" : "▶ Iniciar"}</button>
-            <button type="button" class="btn-amber" data-c-lap="${idx}">⚑ Parcial</button>
-            <button type="button" class="btn-ghost" data-c-reset="${idx}">↺</button>
+            <button type="button" class="${c.running ? "btn-danger" : "btn-primary"}" data-c-toggle="${idx}" ${c.finished ? "disabled" : ""}>${c.running ? "⏹ Registrar chegada" : c.finished ? "✓ Tempo registrado" : "▶ Iniciar individual"}</button>
+            <button type="button" class="btn-ghost" data-c-reset="${idx}">↺ Zerar</button>
           </div>
-          <div style="font-size:0.76rem;color:#cbd5e1;max-height:46px;overflow:auto;">${c.splits.length ? "Parciais: " + c.splits.slice(-3).join(" | ") : "Sem parciais"}</div>
         `;
         grid.appendChild(card);
       });
 
       board.querySelector("#startAllChronos").onclick = () => {
         const now = Date.now();
-        chronos.forEach(c => { c.running = true; c.lastTick = now; });
+        chronos.forEach(c => { if (!c.finished && !c.running) { c.running = true; c.lastTick = now; } });
         saveState(); renderChronometersBoard(modality, match);
       };
       board.querySelector("#stopAllChronos").onclick = () => {
         const now = Date.now();
-        chronos.forEach(c => { if (c.running && c.lastTick) c.elapsedMs += now - c.lastTick; c.running = false; c.lastTick = null; });
+        chronos.forEach(c => { if (c.running && c.lastTick) c.elapsedMs += now - c.lastTick; if (c.running) c.finished = true; c.running = false; c.lastTick = null; });
         saveState(); renderChronometersBoard(modality, match);
       };
       board.querySelector("#resetAllChronos").onclick = () => {
-        chronos.forEach(c => { c.running = false; c.lastTick = null; c.elapsedMs = 0; c.splits = []; });
+        chronos.forEach(c => { c.running = false; c.finished = false; c.lastTick = null; c.elapsedMs = 0; c.splits = []; });
         saveState(); renderChronometersBoard(modality, match);
       };
 
+      const ranking = board.querySelector("#chronoRanking");
+      const classified = chronos.filter(c => c.finished).sort((a,b) => a.elapsedMs - b.elapsedMs);
+      ranking.innerHTML = `<strong style="color:#38bdf8;">🏆 Classificação automática — menor tempo vence</strong>` +
+        (classified.length ? `<ol style="margin:10px 0 0;padding-left:26px;">${classified.map(c => `<li style="padding:5px 0;"><strong>${String(c.assignedTo).replace(/</g,"&lt;")}</strong> — ${formatMs(c.elapsedMs)} <span style="color:#fbbf24;">${classified.indexOf(c) === 0 ? " • 1º LUGAR" : classified.indexOf(c) === 1 ? " • 2º LUGAR" : classified.indexOf(c) === 2 ? " • 3º LUGAR" : ""}</span></li>`).join("")}</ol>` : `<div style="color:#94a3b8;margin-top:8px;">A classificação aparecerá conforme os tempos forem registrados.</div>`);
+
       board.querySelectorAll("[data-c-assign]").forEach(sel => {
-        sel.onchange = () => { chronos[Number(sel.dataset.cAssign)].assignedTo = sel.value; saveState(); };
+        sel.onchange = () => { chronos[Number(sel.dataset.cAssign)].assignedTo = sel.value.trim() || `Participante ${Number(sel.dataset.cAssign) + 1}`; saveState(); };
+        sel.oninput = () => { chronos[Number(sel.dataset.cAssign)].assignedTo = sel.value; saveState(); };
       });
       board.querySelectorAll("[data-c-toggle]").forEach(btn => {
         btn.onclick = () => {
           const c = chronos[Number(btn.dataset.cToggle)];
           const now = Date.now();
-          if (c.running) { if (c.lastTick) c.elapsedMs += now - c.lastTick; c.running = false; c.lastTick = null; }
-          else { c.running = true; c.lastTick = now; }
+          if (c.running) { if (c.lastTick) c.elapsedMs += now - c.lastTick; c.running = false; c.finished = true; c.lastTick = null; }
+          else if (!c.finished) { c.running = true; c.lastTick = now; }
           saveState(); renderChronometersBoard(modality, match);
         };
       });
@@ -2189,7 +2202,7 @@
       board.querySelectorAll("[data-c-reset]").forEach(btn => {
         btn.onclick = () => {
           const c = chronos[Number(btn.dataset.cReset)];
-          c.running = false; c.lastTick = null; c.elapsedMs = 0; c.splits = [];
+          c.running = false; c.finished = false; c.lastTick = null; c.elapsedMs = 0; c.splits = [];
           saveState(); renderChronometersBoard(modality, match);
         };
       });
