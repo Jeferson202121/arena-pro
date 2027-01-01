@@ -1390,7 +1390,7 @@
     <header>
       <div>
         <h1>ARENA PRO — Chaveamento & Placar Multi-Modalidade</h1>
-        <p>Pontos separados CBJJ, chaveamento eliminatório no estilo Copa do Mundo, pódio (1º/2º/3º) e pontos corridos.</p>
+        <p>Pontos separados CBJJ, esportes, jogos de tabuleiro, mata-mata, pontos corridos e pódio (1º/2º/3º).</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-success" id="installPwaBtn" style="display:none;">📲 Instalar App</button>
@@ -1484,6 +1484,56 @@
     const ACTION_PIN = "26";
 
     const MODALITY_PRESETS = {
+      xadrez: {
+        label: "Jogos de Tabuleiro — Xadrez",
+        mode: "points",
+        metrics: [
+          { key: "points", label: "Pontos (1 vitória / 0,5 empate)", steps: [0.5, 1] },
+          { key: "advantages", label: "Vitórias", steps: [1] },
+          { key: "penalties", label: "Empates", steps: [1] }
+        ],
+        dqPenalties: null
+      },
+      dama: {
+        label: "Jogos de Tabuleiro — Dama",
+        mode: "points",
+        metrics: [
+          { key: "points", label: "Pontos da partida", steps: [1, 2, 3] },
+          { key: "advantages", label: "Vitórias", steps: [1] },
+          { key: "penalties", label: "Empates", steps: [1] }
+        ],
+        dqPenalties: null
+      },
+      domino: {
+        label: "Jogos de Tabuleiro — Dominó",
+        mode: "points",
+        metrics: [
+          { key: "points", label: "Pontos da rodada", steps: [5, 10, 20, 50] },
+          { key: "advantages", label: "Rodadas vencidas", steps: [1] },
+          { key: "penalties", label: "Rodadas perdidas", steps: [1] }
+        ],
+        dqPenalties: null
+      },
+      uno: {
+        label: "Jogos de Tabuleiro — UNO",
+        mode: "points",
+        metrics: [
+          { key: "points", label: "Pontos acumulados", steps: [1, 5, 10, 20, 50] },
+          { key: "advantages", label: "Rodadas vencidas", steps: [1] },
+          { key: "penalties", label: "Penalidades", steps: [1, 2, 4] }
+        ],
+        dqPenalties: null
+      },
+      tabuleiro: {
+        label: "Jogos de Tabuleiro — Outros",
+        mode: "points",
+        metrics: [
+          { key: "points", label: "Pontos", steps: [1, 2, 3, 5, 10] },
+          { key: "advantages", label: "Vitórias", steps: [1] },
+          { key: "penalties", label: "Empates", steps: [1] }
+        ],
+        dqPenalties: null
+      },
       cbjj: {
         label: "Jiu-Jitsu (CBJJ)",
         mode: "points",
